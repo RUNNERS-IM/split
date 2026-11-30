@@ -141,14 +141,6 @@ export default function AccountTab({
             <Button onClick={signOut}>{t('PhoneSignOut')}</Button>
           </Row>
           <NicknameRow phone={phone} locale={locale} />
-        </Card>
-      </Section>
-      <Section title={t('PhoneSection')}>
-        <Card>
-          <Row title={t(PHONE_STATUS_KEYS[phone.status])}>
-            <span className={`phone-dot ${phone.status}`} aria-hidden />
-          </Row>
-          <Row title={t('PhoneDeviceName')} hint={phone.name} />
           <Row
             title={t('AccountSync')}
             hint={
@@ -169,6 +161,14 @@ export default function AccountTab({
               onChange={(accountSync) => update((settings) => ({ ...settings, accountSync }))}
             />
           </Row>
+        </Card>
+      </Section>
+      <Section title={t('PhoneSection')}>
+        <Card>
+          <Row title={t(PHONE_STATUS_KEYS[phone.status])}>
+            <span className={`phone-dot ${phone.status}`} aria-hidden />
+          </Row>
+          <Row title={t('PhoneDeviceName')} hint={phone.name} />
         </Card>
       </Section>
     </main>

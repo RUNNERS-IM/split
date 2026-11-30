@@ -31,6 +31,23 @@ describe('Split 계정 설정 합치기', () => {
     )
   })
 
+  it('같은 배치에서 이름과 실행 조건을 서로 다른 기기가 고쳐도 둘 다 유지한다', () => {
+    const layout = {
+      id: 'layout',
+      name: '회의',
+      displays: ['main'],
+      restoresForDisplays: false,
+      opensApps: false,
+      windows: []
+    }
+    const settings: SplitAccountSettings = { layouts: [layout], shortcuts: {} }
+    const local = { ...settings, layouts: [{ ...layout, name: '오전 회의' }] }
+    const remote = { ...settings, layouts: [{ ...layout, whenAppOpens: 'com.example.app' }] }
+    expect(mergeAccountSettings(settings, local, remote).layouts).toEqual([
+      { ...layout, name: '오전 회의', whenAppOpens: 'com.example.app' }
+    ])
+  })
+
   it('창 제목을 빼고 배치 정보를 공유한다', () => {
     const layout = shareLayout({
       id: 'layout',
