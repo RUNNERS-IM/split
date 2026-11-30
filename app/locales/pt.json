@@ -91,6 +91,8 @@
   "LayoutSaveMessage": "Salva com um nome onde estão as janelas visíveis. Um clique no menu traz todas de volta de uma vez.",
   "LayoutSaveNamePlaceholder": "Nome",
   "LayoutSaveOpenApps": "Abrir também os apps fechados",
+  "LayoutSaveAppTrigger": "Restaurar o layout ao abrir este app",
+  "LayoutSaveAppTriggerNone": "Nenhum app",
   "LayoutSaveTitle": "Salvar a disposição atual das janelas?",
   "LayoutSaved": "Disposições salvas",
   "LayoutSavedEmpty": "Nenhuma ainda. Crie uma com “Salvar disposição atual…” abaixo.",

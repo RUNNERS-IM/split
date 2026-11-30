@@ -17,12 +17,23 @@ import {
   nativeImage,
   screen
 } from 'electron'
+import {
+  appChanges,
+  appliedTarget,
+  movesToRestore,
+  readLayout,
+  type SavedLayout,
+  type SavedWindow,
+  uniqueApps,
+  type TriggerMove
+} from '../core/layoutTriggers.ts'
 import type { Move } from '../core/engine.ts'
 import { layoutRects } from '../core/arrange.ts'
 import { closedApps } from '../core/layoutApps.ts'
 import { Rect, rectWithGap } from '../core/geometry.ts'
 import type { LayoutSaveAnswer, LayoutSavePayload } from '../shared/types'
 import { t } from './i18n.ts'
+import { recordSoon } from './displays.ts'
 import { proUnlocked, setupPro } from './pro.ts'
 
 const isMac = process.platform === 'darwin'
@@ -51,6 +62,7 @@ type NativeScreen = {
 }
 export type LayoutNative = {
   snapshot(withWindows: boolean): { screens: NativeScreen[]; windows: NativeWindow[] }
+  runningApps?(): { id: string; name: string }[]
   apply(moves: { id: number; rect: NativeRect }[]): void
 }
 
@@ -279,74 +291,10 @@ function sameSet(a: readonly string[], b: Iterable<string>): boolean {
 // ---------------------------------------------------------------------------------------------
 // Saved layouts
 
-/** A window remembered in a saved layout. Field names are the macOS app's Layouts.json keys. */
-export type SavedWindow = {
-  /** Bundle id of the app (macOS). */
-  bundle: string
-  title: string
-  /** Which window of that app it was, front to back, for when titles changed. */
-  index: number
-  /** x, y, width, height, top-left based. */
-  rect: [number, number, number, number]
-  display: string
-}
-
-/** A named arrangement of every visible window, saved with the monitors it was made on. */
-export type SavedLayout = {
-  id: string
-  name: string
-  displays: string[]
-  /** Put back by itself when exactly these monitors are connected again. */
-  restoresForDisplays: boolean
-  /** Choosing it in the menu also starts the apps that have no window open. */
-  opensApps: boolean
-  windows: SavedWindow[]
-}
-
 let saved: SavedLayout[] | null = null
 
 function layoutsFile(): string {
   return join(app.getPath('userData'), 'Layouts.json')
-}
-
-/** Keeps what LayoutFromDictionary in SplitLayouts.m keeps; anything unreadable is left out. */
-function readLayout(input: unknown): SavedLayout | null {
-  if (!input || typeof input !== 'object') {
-    return null
-  }
-  const raw = input as Record<string, unknown>
-  if (typeof raw.name !== 'string') {
-    return null
-  }
-  const text = (value: unknown) => (typeof value === 'string' ? value : '')
-  const windows: SavedWindow[] = []
-  for (const item of Array.isArray(raw.windows) ? raw.windows : []) {
-    if (!item || typeof item !== 'object') {
-      continue
-    }
-    const w = item as Record<string, unknown>
-    const rect = w.rect
-    if (!Array.isArray(rect) || rect.length !== 4 || !rect.every((n) => typeof n === 'number')) {
-      continue
-    }
-    windows.push({
-      bundle: text(w.bundle),
-      title: text(w.title),
-      index: typeof w.index === 'number' && w.index >= 0 ? Math.floor(w.index) : 0,
-      rect: rect as [number, number, number, number],
-      display: text(w.display)
-    })
-  }
-  return {
-    id: typeof raw.id === 'string' && raw.id ? raw.id : randomUUID().toUpperCase(),
-    name: raw.name,
-    displays: Array.isArray(raw.displays)
-      ? raw.displays.filter((d): d is string => typeof d === 'string')
-      : [],
-    restoresForDisplays: raw.restoresForDisplays === true || raw.restoresForDisplays === 1,
-    opensApps: raw.opensApps === true,
-    windows
-  }
 }
 
 function load(): SavedLayout[] {
@@ -362,7 +310,7 @@ function load(): SavedLayout[] {
     const items: unknown = JSON.parse(readFileSync(file, 'utf8'))
     if (Array.isArray(items)) {
       for (const item of items) {
-        const layout = readLayout(item)
+        const layout = readLayout(item, () => randomUUID().toUpperCase())
         if (layout) {
           saved.push(layout)
         }
@@ -411,7 +359,8 @@ function appOf(window: NativeWindow): string {
 export function saveCurrentLayout(
   name: string,
   restoresForDisplays: boolean,
-  opensApps = false
+  opensApps = false,
+  whenAppOpens?: string
 ): SavedLayout | null {
   const shot = snapshot(true)
   if (!shot) {
@@ -442,6 +391,7 @@ export function saveCurrentLayout(
     displays: shot.screens.map(displayIdOf).sort(),
     restoresForDisplays,
     opensApps,
+    ...(whenAppOpens ? { whenAppOpens } : {}),
     windows
   }
   const list = load()
@@ -449,6 +399,13 @@ export function saveCurrentLayout(
     for (const other of list) {
       if (sameSet(other.displays, layout.displays)) {
         other.restoresForDisplays = false
+      }
+    }
+  }
+  if (whenAppOpens) {
+    for (const other of list) {
+      if (other.whenAppOpens === whenAppOpens) {
+        delete other.whenAppOpens
       }
     }
   }
@@ -482,6 +439,7 @@ type Placement = {
   /** Places in `layout.windows` already filled. */
   saved: Set<number>
   before: Move[]
+  targets?: TriggerMove[]
   /** When set, only windows of these apps are placed. */
   apps?: Set<string>
 }
@@ -537,7 +495,17 @@ function placeWindows(
       rects.push(new Rect(x, y, width, height))
     })
   }
-  return move(moved, rects, placement.before)
+  const count = move(moved, rects, placement.before)
+  if (count && placement.targets) {
+    moved.forEach((window, index) => {
+      const before = Rect.from(window.rect)
+      const after = rects[index]
+      if (!before.equals(after)) {
+        placement.targets?.push({ id: window.id, app: appOf(window), before, after })
+      }
+    })
+  }
+  return count
 }
 
 /**
@@ -545,9 +513,139 @@ function placeWindows(
  * then by order within the app. Windows on monitors that are not connected stay.
  * Returns how many windows moved.
  */
-export function restoreLayout(layout: SavedLayout): number {
+export function restoreLayout(layout: SavedLayout, before?: Move[]): number {
   const shot = snapshot(true)
-  return shot ? placeWindows(layout, shot, newPlacement()) : 0
+  const placement = newPlacement()
+  const count = shot ? placeWindows(layout, shot, placement) : 0
+  before?.push(...placement.before)
+  return count
+}
+
+let triggerTimer: ReturnType<typeof setInterval> | undefined
+
+function runningApps() {
+  return uniqueApps(
+    (need().native.runningApps?.() ?? []).filter(
+      ({ id }) => id && id !== app.getName() && id.toLowerCase() !== 'im.runners.split'
+    )
+  )
+}
+
+export function startLayoutTriggers() {
+  if (!need().native.runningApps || triggerTimer) {
+    return
+  }
+  let previous = new Set(runningApps().map(({ id }) => id))
+  const active: {
+    app: string
+    layout: SavedLayout
+    placement: Placement
+    moves: TriggerMove[]
+    verify: Map<TriggerMove, number>
+    until: number
+    closed: boolean
+  }[] = []
+  triggerTimer = setInterval(() => {
+    const current = new Set(runningApps().map(({ id }) => id))
+    const { opened, closed } = appChanges(previous, current)
+    previous = current
+
+    if (!proUnlocked()) {
+      active.length = 0
+      return
+    }
+
+    for (const id of closed) {
+      for (const entry of active) {
+        if (entry.app === id) {
+          entry.closed = true
+        }
+      }
+    }
+    // The Accessibility API can still expose the old frame immediately after moving a window.
+    // Read back on a later tick and only accept a new frame at the requested position.
+    const now = Date.now()
+    for (const entry of active) {
+      if (!entry.verify.size || (entry !== active.at(-1) && !entry.closed)) {
+        continue
+      }
+      const shot = snapshot(true)
+      const windows = new Map(
+        shot?.windows.map((window) => [
+          window.id,
+          { app: appOf(window), rect: Rect.from(window.rect) }
+        ])
+      )
+      for (const [move, deadline] of entry.verify) {
+        const actual = appliedTarget(move, windows.get(move.id))
+        if (actual) {
+          move.after = actual
+        }
+        if (actual || now >= deadline || entry.closed) {
+          entry.verify.delete(move)
+        }
+      }
+    }
+    while (active.at(-1)?.closed) {
+      const entry = active.pop()!
+      if (!entry.moves.length) {
+        continue
+      }
+      const shot = snapshot(true)
+      if (!shot) {
+        continue
+      }
+      const currentWindows = new Map(
+        shot.windows.map((window) => [
+          window.id,
+          { app: appOf(window), rect: Rect.from(window.rect) }
+        ])
+      )
+      const moves = movesToRestore(entry.moves, currentWindows)
+      if (moves.length) {
+        try {
+          need().native.apply(moves)
+          recordSoon()
+        } catch (error) {
+          console.error('split: layout:', error)
+        }
+      }
+    }
+
+    for (const id of opened) {
+      const layout = layouts().find((entry) => entry.whenAppOpens === id)
+      if (layout) {
+        const moves: TriggerMove[] = []
+        active.push({
+          app: id,
+          layout,
+          moves,
+          verify: new Map(),
+          placement: { ...newPlacement(), targets: moves },
+          until: Date.now() + OPEN_APPS_WAIT_MS,
+          closed: false
+        })
+      }
+    }
+
+    // Retry as the app's windows appear, using the same placement to skip windows already moved.
+    const entry = active.at(-1)
+    if (
+      entry &&
+      Date.now() <= entry.until &&
+      entry.placement.saved.size < entry.layout.windows.length
+    ) {
+      const shot = snapshot(true)
+      if (shot) {
+        const previousCount = entry.moves.length
+        placeWindows(entry.layout, shot, entry.placement)
+        for (const move of entry.moves.slice(previousCount)) {
+          entry.verify.set(move, now + 2_000)
+        }
+      }
+    }
+  }, OPEN_APPS_LOOK_MS)
+  triggerTimer.unref()
 }
 
 /** How long a started app gets to show its windows, and how often to look for them. */
@@ -945,6 +1043,7 @@ export function askToSaveLayout(): Promise<SavedLayout | null> {
   }
   const { preload, rendererUrl } = need()
   const defaultName = t('LayoutSaveDefaultName', layouts().length + 1)
+  const triggerApps = runningApps().sort((a, b) => a.name.localeCompare(b.name))
   const payload: LayoutSavePayload = {
     kind: 'save',
     title: t('LayoutSaveTitle'),
@@ -954,6 +1053,16 @@ export function askToSaveLayout(): Promise<SavedLayout | null> {
     auto: t('LayoutSaveAuto'),
     ...(need().canOpenApps
       ? { openApps: t('LayoutSaveOpenApps'), openAppsLocked: !proUnlocked() }
+      : {}),
+    ...(triggerApps.length
+      ? {
+          trigger: {
+            apps: triggerApps,
+            label: t('LayoutSaveAppTrigger'),
+            none: t('LayoutSaveAppTriggerNone'),
+            locked: !proUnlocked()
+          }
+        }
       : {}),
     save: t('LayoutSaveButton'),
     cancel: t('LayoutSaveCancel')
@@ -980,7 +1089,10 @@ export function askToSaveLayout(): Promise<SavedLayout | null> {
       let layout: SavedLayout | null = null
       if (answer) {
         const name = answer.name.trim() || defaultName
-        layout = saveCurrentLayout(name, answer.restoresForDisplays, answer.opensApps)
+        const trigger = proUnlocked()
+          ? triggerApps.find(({ id }) => id === answer.whenAppOpens)?.id
+          : undefined
+        layout = saveCurrentLayout(name, answer.restoresForDisplays, answer.opensApps, trigger)
       }
       resolve(layout)
       if (!window.isDestroyed()) {

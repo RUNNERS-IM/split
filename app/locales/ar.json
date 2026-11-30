@@ -96,6 +96,8 @@
   "LayoutSaveMessage": "يحفظ أماكن النوافذ الظاهرة باسم. نقرة واحدة في القائمة تعيدها كلها مرة واحدة.",
   "LayoutSaveNamePlaceholder": "الاسم",
   "LayoutSaveOpenApps": "فتح التطبيقات المغلقة أيضًا",
+  "LayoutSaveAppTrigger": "استعادة التخطيط عند فتح هذا التطبيق",
+  "LayoutSaveAppTriggerNone": "بدون تطبيق",
   "LayoutSaveTitle": "هل تريد حفظ تخطيط النوافذ الحالي؟",
   "LayoutSaved": "التخطيطات المحفوظة",
   "LayoutSavedEmpty": "لا يوجد بعد. أنشئ واحدًا من «حفظ التخطيط الحالي…» أدناه.",

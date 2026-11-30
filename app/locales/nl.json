@@ -91,6 +91,8 @@
   "LayoutSaveMessage": "Bewaart onder een naam waar de zichtbare vensters staan. Eén klik in het menu zet ze allemaal terug.",
   "LayoutSaveNamePlaceholder": "Naam",
   "LayoutSaveOpenApps": "Ook gesloten apps openen",
+  "LayoutSaveAppTrigger": "Herstel de indeling als deze app wordt geopend",
+  "LayoutSaveAppTriggerNone": "Geen app",
   "LayoutSaveTitle": "Huidige vensterindeling bewaren?",
   "LayoutSaved": "Bewaarde indelingen",
   "LayoutSavedEmpty": "Nog geen. Maak er een met ‘Huidige indeling bewaren…’ hieronder.",

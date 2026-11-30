@@ -58,6 +58,7 @@ import {
   layouts,
   onLayoutsChanged,
   restoreLayout,
+  startLayoutTriggers,
   setupLayouts,
   SHAPES,
   type LayoutShape
@@ -1326,6 +1327,7 @@ function start(): void {
     },
     canOpenApps: process.platform === 'darwin' && !STORE
   })
+  startLayoutTriggers()
   startDisplayWatcher({
     settings: () => settings,
     snapshot: () => {

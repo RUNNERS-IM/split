@@ -88,6 +88,8 @@
   "LayoutSaveMessage": "보이는 창의 위치를 이름을 붙여 저장합니다. 메뉴에서 선택하면 한 번에 되돌아옵니다.",
   "LayoutSaveNamePlaceholder": "이름",
   "LayoutSaveOpenApps": "닫혀 있는 앱도 함께 열기",
+  "LayoutSaveAppTrigger": "이 앱이 켜지면 자동으로 불러오기",
+  "LayoutSaveAppTriggerNone": "선택 안 함",
   "LayoutSaveTitle": "지금 창 배치를 저장할까요?",
   "LayoutSaved": "저장한 배치",
   "LayoutSavedEmpty": "저장한 배치가 없습니다. 아래 「지금 배치 저장…」으로 만드십시오.",

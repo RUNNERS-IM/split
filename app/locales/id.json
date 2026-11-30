@@ -88,6 +88,8 @@
   "LayoutSaveMessage": "Menyimpan posisi jendela yang terlihat dengan sebuah nama. Klik di menu untuk mengembalikan semuanya sekaligus.",
   "LayoutSaveNamePlaceholder": "Nama",
   "LayoutSaveOpenApps": "Buka juga aplikasi yang tertutup",
+  "LayoutSaveAppTrigger": "Pulihkan tata letak saat aplikasi ini dibuka",
+  "LayoutSaveAppTriggerNone": "Tanpa aplikasi",
   "LayoutSaveTitle": "Simpan tata letak jendela sekarang?",
   "LayoutSaved": "Tata letak tersimpan",
   "LayoutSavedEmpty": "Belum ada. Buat lewat “Simpan Tata Letak Sekarang…” di bawah.",

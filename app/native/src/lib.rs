@@ -116,6 +116,12 @@ pub fn frontmost_app() -> Option<AppInfo> {
     platform::frontmost_app()
 }
 
+#[cfg(target_os = "macos")]
+#[napi]
+pub fn running_apps() -> Vec<AppInfo> {
+    mac::running_apps()
+}
+
 type Sink = ThreadsafeFunction<WatchEvent, (), WatchEvent, Status, false, true>;
 
 /// Starts sending modifier and app-switch events to `callback`. Calling it again replaces the callback.
