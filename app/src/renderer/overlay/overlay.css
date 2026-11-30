@@ -109,8 +109,9 @@ body {
   margin: 0 6px;
   padding: 12px;
   border-radius: 16px;
-  background: var(--rw-primary);
-  color: var(--rw-on-primary);
+  background: var(--label-bg);
+  color: var(--label-fg);
+  border: 1px solid var(--label-border);
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -124,6 +125,13 @@ body {
 }
 
 .habit-actions .rw-button {
-  background: var(--rw-on-primary);
-  color: var(--rw-primary);
+  border: 1px solid var(--label-border);
+}
+
+.habit-actions .rw-button.default {
+  border-color: var(--rw-primary);
+}
+
+.habit-actions .rw-button.default:hover {
+  background: color-mix(in srgb, var(--rw-primary) 85%, var(--rw-on-primary));
 }

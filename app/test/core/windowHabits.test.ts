@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   habitKey,
   learnedPlace,
+  pendingAppWindows,
   recordHabit,
   type Habits,
   type HabitPlace
@@ -31,6 +32,15 @@ describe('익힌 작업 공간 자리', () => {
     expect(learnedPlace(table[key])).toBeUndefined()
     recordHabit(table, key, first, '04')
     expect(learnedPlace(table[key])).toEqual(first)
+  })
+
+  it('정기 기록 사이에 닫고 다시 연 앱도 새 창을 확인한다', () => {
+    const pending = new Set<string>()
+    pendingAppWindows(pending, [], ['app'])
+    pendingAppWindows(pending, ['app'], [])
+    expect(pending.has('app')).toBe(true)
+    pendingAppWindows(pending, [], ['app'])
+    expect(pending.has('app')).toBe(false)
   })
 
   it('모니터 순서에 관계없이 같은 조합만 쓰고, 거절은 그 조합에만 적용한다', () => {

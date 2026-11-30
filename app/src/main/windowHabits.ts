@@ -7,6 +7,7 @@ import {
   absolutePlace,
   habitKey,
   learnedPlace,
+  pendingAppWindows,
   recordHabit,
   relativePlace,
   type Habits
@@ -59,6 +60,10 @@ function save() {
   } catch (error) {
     console.error('split: window habits:', error)
   }
+}
+
+export function noteHabitAppChanges(opened: readonly string[], closed: readonly string[]) {
+  pendingAppWindows(awaiting, opened, closed)
 }
 
 export function forgetHabitObservations() {

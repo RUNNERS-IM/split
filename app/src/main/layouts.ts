@@ -531,7 +531,9 @@ function runningApps() {
   )
 }
 
-export function startLayoutTriggers() {
+export function startLayoutTriggers(
+  onAppsChanged?: (opened: readonly string[], closed: readonly string[]) => void
+) {
   if (!need().native.runningApps || triggerTimer) {
     return
   }
@@ -643,6 +645,9 @@ export function startLayoutTriggers() {
           entry.verify.set(move, now + 2_000)
         }
       }
+    }
+    if (opened.length || closed.length) {
+      onAppsChanged?.(opened, closed)
     }
   }, OPEN_APPS_LOOK_MS)
   triggerTimer.unref()

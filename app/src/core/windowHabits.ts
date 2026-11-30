@@ -61,3 +61,16 @@ export function learnedPlace(habit?: Habit): HabitPlace | undefined {
     return best.place
   }
 }
+
+export function pendingAppWindows(
+  waiting: Set<string>,
+  opened: readonly string[],
+  closed: readonly string[]
+): void {
+  for (const id of closed) {
+    waiting.delete(id)
+  }
+  for (const id of opened) {
+    waiting.add(id)
+  }
+}

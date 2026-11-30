@@ -92,7 +92,12 @@ import { checkForUpdatesNow, startUpdater } from './updater.ts'
 import { keepHidden, prepareTestShots, readTestShots } from './runners/test-shots.ts'
 import { runSplitTestShots } from './testShots.ts'
 import type { HabitAnswer } from '../shared/types'
-import { clearWindowHabits, forgetHabitObservations, observeWindowHabits } from './windowHabits.ts'
+import {
+  clearWindowHabits,
+  forgetHabitObservations,
+  noteHabitAppChanges,
+  observeWindowHabits
+} from './windowHabits.ts'
 import { proSublabel, proUnlocked } from './pro.ts'
 import { preparePanel, setupTrayPanel, showPanelAtPointer, togglePanelUnder } from './trayPanel.ts'
 
@@ -1352,7 +1357,6 @@ function start(): void {
     },
     canOpenApps: process.platform === 'darwin' && !STORE
   })
-  startLayoutTriggers()
   const displaySnapshot = () => {
     const raw = native.snapshot(true)
     const shot = toSnapshot(raw)
@@ -1398,6 +1402,14 @@ function start(): void {
       ? () => new Set(native.runningApps?.().map(({ id }) => id))
       : undefined
   }
+  startLayoutTriggers((opened, closed) => {
+    if (habitOptions.enabled()) {
+      noteHabitAppChanges(opened, closed)
+      if (opened.length) {
+        recordSoon()
+      }
+    }
+  })
   startDisplayWatcher({
     settings: () => settings,
     snapshot: displaySnapshot,
