@@ -94,6 +94,8 @@
   "LayoutSaveMessage": "Zapisuje pod nazwą, gdzie są widoczne okna. Kliknięcie w menu przywraca je wszystkie naraz.",
   "LayoutSaveNamePlaceholder": "Nazwa",
   "LayoutSaveOpenApps": "Otwórz też zamknięte aplikacje",
+  "LayoutSaveAppTrigger": "Przywróć układ po otwarciu tej aplikacji",
+  "LayoutSaveAppTriggerNone": "Brak aplikacji",
   "LayoutSaveTitle": "Zapisać bieżący układ okien?",
   "LayoutSaved": "Zapisane układy",
   "LayoutSavedEmpty": "Jeszcze nie ma. Utwórz układ przez „Zapisz bieżący układ…” poniżej.",

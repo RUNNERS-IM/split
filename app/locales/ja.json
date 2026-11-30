@@ -88,6 +88,8 @@
   "LayoutSaveMessage": "表示中のウインドウの位置を名前を付けて保存します。メニューで選ぶと一度に元に戻ります。",
   "LayoutSaveNamePlaceholder": "名前",
   "LayoutSaveOpenApps": "閉じているアプリも一緒に開く",
+  "LayoutSaveAppTrigger": "このアプリを開いたら配置を復元",
+  "LayoutSaveAppTriggerNone": "アプリなし",
   "LayoutSaveTitle": "現在のウインドウ配置を保存しますか？",
   "LayoutSaved": "保存したレイアウト",
   "LayoutSavedEmpty": "まだありません。下の「現在のレイアウトを保存…」で作れます。",

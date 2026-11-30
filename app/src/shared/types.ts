@@ -130,6 +130,7 @@ export type LayoutSavePayload = {
   openApps?: string
   /** The "open apps" box is a Pro feature and this Mac has not bought Pro: the box cannot be ticked. */
   openAppsLocked?: boolean
+  trigger?: { apps: { id: string; name: string }[]; label: string; none: string; locked: boolean }
   save: string
   cancel: string
 }
@@ -157,6 +158,7 @@ export type LayoutSaveAnswer = {
   name: string
   restoresForDisplays: boolean
   opensApps: boolean
+  whenAppOpens?: string
 } | null
 
 /** One line of the tray panel (macOS), made from the menu template by src/core/panelItems.ts. */

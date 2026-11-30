@@ -91,6 +91,8 @@
   "LayoutSaveMessage": "Tallentaa näkyvien ikkunoiden paikat nimellä. Valikosta yksi klikkaus palauttaa ne kaikki kerralla.",
   "LayoutSaveNamePlaceholder": "Nimi",
   "LayoutSaveOpenApps": "Avaa myös suljetut sovellukset",
+  "LayoutSaveAppTrigger": "Palauta asettelu, kun tämä sovellus avautuu",
+  "LayoutSaveAppTriggerNone": "Ei sovellusta",
   "LayoutSaveTitle": "Tallennetaanko nykyinen ikkuna-asettelu?",
   "LayoutSaved": "Tallennetut asettelut",
   "LayoutSavedEmpty": "Ei vielä yhtään. Luo sellainen alta kohdasta ”Tallenna nykyinen asettelu…”.",

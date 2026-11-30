@@ -10,8 +10,9 @@ use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2_app_kit::{
-    NSEvent, NSEventMask, NSEventModifierFlags, NSRunningApplication, NSScreen, NSWorkspace,
-    NSWorkspaceApplicationKey, NSWorkspaceDidActivateApplicationNotification,
+    NSApplicationActivationPolicy, NSEvent, NSEventMask, NSEventModifierFlags,
+    NSRunningApplication, NSScreen, NSWorkspace, NSWorkspaceApplicationKey,
+    NSWorkspaceDidActivateApplicationNotification,
 };
 use objc2_foundation::{
     NSArray, NSDictionary, NSNotification, NSNumber, NSObjectProtocol, NSOperationQueue, NSRect,
@@ -642,6 +643,16 @@ pub fn frontmost_app() -> Option<AppInfo> {
     NSWorkspace::sharedWorkspace()
         .frontmostApplication()
         .map(|a| info_of(&a))
+}
+
+pub fn running_apps() -> Vec<AppInfo> {
+    NSWorkspace::sharedWorkspace()
+        .runningApplications()
+        .iter()
+        .filter(|app| app.activationPolicy() == NSApplicationActivationPolicy::Regular)
+        .map(|app| info_of(&app))
+        .filter(|app| !app.id.is_empty())
+        .collect()
 }
 
 fn flags_of(modifiers: NSEventModifierFlags) -> u32 {

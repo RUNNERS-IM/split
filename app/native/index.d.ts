@@ -26,6 +26,8 @@ export interface Rect {
   height: number
 }
 
+export declare function runningApps(): Array<AppInfo>
+
 /** One monitor, top-left based in the coordinates windows are moved in. */
 export interface Screen {
   frame: Rect
