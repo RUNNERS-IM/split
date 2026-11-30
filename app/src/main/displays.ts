@@ -33,11 +33,13 @@ export type DisplayWatcherOptions = {
   remember: (previous: Move[]) => void
   /** How many windows moved and whether they went back to remembered places. */
   onArranged: (movedCount: number, restored: boolean) => void
+  observeHabits?: (snapshot: DisplaySnapshot, excluded?: ReadonlySet<number>) => void
+  habitsEnabled?: () => boolean
   /**
    * Restores a layout saved for exactly these monitors and returns how many windows moved, or
    * null when there is none. It wins over the automatic placing.
    */
-  restoreSavedLayout?: (displayIds: ReadonlySet<string>) => number | null
+  restoreSavedLayout?: (displayIds: ReadonlySet<string>) => { count: number; ids: number[] } | null
 }
 
 export type DisplaySnapshot = Omit<Snapshot, 'screens'> & { screens: DisplayScreen[] }
@@ -74,14 +76,23 @@ function takeSnapshot(): DisplaySnapshot | null {
 function record(): void {
   // Right after a change macOS has already moved windows around; those places are not the
   // user's, so nothing is recorded until the change has been handled.
-  if (!options || settling || !options.settings().rearrangeOnDisplayChange) {
+  if (
+    !options ||
+    settling ||
+    (!options.settings().rearrangeOnDisplayChange && !options.habitsEnabled?.())
+  ) {
     return
   }
   const snapshot = takeSnapshot()
   if (!snapshot) {
     return
   }
-  places = recordPlaces(snapshot.windows, snapshot.screens)
+  if (options.settings().rearrangeOnDisplayChange) {
+    places = recordPlaces(snapshot.windows, snapshot.screens)
+  }
+  if (options.habitsEnabled?.()) {
+    options.observeHabits?.(snapshot)
+  }
 }
 
 function screensChanged(): void {
@@ -108,14 +119,24 @@ function handleChange(): void {
   if (sameDisplayIds(newIds, oldIds)) {
     return
   }
+  function afterArrangement(excluded: number[]) {
+    if (options?.habitsEnabled?.()) {
+      const shot = takeSnapshot()
+      if (shot) {
+        options.observeHabits?.(shot, new Set(excluded))
+      }
+    }
+  }
   const saved = options.restoreSavedLayout?.(newIds) ?? null
   if (saved !== null) {
     seenDisplayIds = new Set([...seenDisplayIds, ...newIds])
     awayPlaces.clear()
-    options.onArranged(saved, true)
+    options.onArranged(saved.count, true)
+    afterArrangement(saved.ids)
     return
   }
   if (!options.settings().rearrangeOnDisplayChange) {
+    afterArrangement([])
     return
   }
   const snapshot = takeSnapshot()
@@ -136,6 +157,7 @@ function handleChange(): void {
   awayPlaces = result.awayPlaces
   const plan = result.plan
   if (!plan) {
+    afterArrangement([])
     return
   }
   try {
@@ -148,6 +170,7 @@ function handleChange(): void {
   }
   options.remember(plan.previous)
   options.onArranged(plan.moves.length, plan.restored)
+  afterArrangement(plan.moves.map(({ id }) => id))
 }
 
 /** Starts recording windows and moving them when monitors change. Calling it again restarts it. */

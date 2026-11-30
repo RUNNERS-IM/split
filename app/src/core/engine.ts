@@ -26,6 +26,7 @@ export type WindowInfo = {
   rect: Rect
   /** Which app owns it; undo and redo keep one history per app, as on macOS. */
   app: string
+  bundle?: string
 }
 
 /** What is on screen when a shortcut is pressed. */
