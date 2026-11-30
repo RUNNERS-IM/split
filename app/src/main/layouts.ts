@@ -23,6 +23,7 @@ import {
   readLayout,
   type SavedLayout,
   type SavedWindow,
+  uniqueApps,
   type TriggerMove
 } from '../core/layoutTriggers.ts'
 import type { Move } from '../core/engine.ts'
@@ -31,6 +32,7 @@ import { closedApps } from '../core/layoutApps.ts'
 import { Rect, rectWithGap } from '../core/geometry.ts'
 import type { LayoutSaveAnswer, LayoutSavePayload } from '../shared/types'
 import { t } from './i18n.ts'
+import { recordSoon } from './displays.ts'
 import { proUnlocked, setupPro } from './pro.ts'
 
 const isMac = process.platform === 'darwin'
@@ -436,6 +438,7 @@ type Placement = {
   /** Places in `layout.windows` already filled. */
   saved: Set<number>
   before: Move[]
+  targets?: TriggerMove[]
   /** When set, only windows of these apps are placed. */
   apps?: Set<string>
 }
@@ -491,7 +494,17 @@ function placeWindows(
       rects.push(new Rect(x, y, width, height))
     })
   }
-  return move(moved, rects, placement.before)
+  const count = move(moved, rects, placement.before)
+  if (count && placement.targets) {
+    moved.forEach((window, index) => {
+      const before = Rect.from(window.rect)
+      const after = rects[index]
+      if (!before.equals(after)) {
+        placement.targets?.push({ id: window.id, app: appOf(window), before, after })
+      }
+    })
+  }
+  return count
 }
 
 /**
@@ -510,8 +523,10 @@ export function restoreLayout(layout: SavedLayout, before?: Move[]): number {
 let triggerTimer: ReturnType<typeof setInterval> | undefined
 
 function runningApps() {
-  return (need().native.runningApps?.() ?? []).filter(
-    ({ id }) => id && id !== app.getName() && id !== 'im.runners.split'
+  return uniqueApps(
+    (need().native.runningApps?.() ?? []).filter(
+      ({ id }) => id && id !== app.getName() && id.toLowerCase() !== 'im.runners.split'
+    )
   )
 }
 
@@ -520,21 +535,25 @@ export function startLayoutTriggers() {
     return
   }
   let previous = new Set(runningApps().map(({ id }) => id))
-  const active: { app: string; moves: TriggerMove[]; closed: boolean }[] = []
-  const pending = new Set<string>()
+  const active: {
+    app: string
+    layout: SavedLayout
+    placement: Placement
+    moves: TriggerMove[]
+    until: number
+    closed: boolean
+  }[] = []
   triggerTimer = setInterval(() => {
     const current = new Set(runningApps().map(({ id }) => id))
     const { opened, closed } = appChanges(previous, current)
     previous = current
 
     if (!proUnlocked()) {
-      pending.clear()
       active.length = 0
       return
     }
 
     for (const id of closed) {
-      pending.delete(id)
       for (const entry of active) {
         if (entry.app === id) {
           entry.closed = true
@@ -543,6 +562,9 @@ export function startLayoutTriggers() {
     }
     while (active.at(-1)?.closed) {
       const entry = active.pop()!
+      if (!entry.moves.length) {
+        continue
+      }
       const shot = snapshot(true)
       if (!shot) {
         continue
@@ -557,39 +579,41 @@ export function startLayoutTriggers() {
       if (moves.length) {
         try {
           need().native.apply(moves)
+          recordSoon()
         } catch (error) {
           console.error('split: layout:', error)
         }
       }
     }
 
-    // Give the newly opened app one polling interval to create its windows.
-    for (const id of pending) {
-      const layout = layouts().find((entry) => entry.whenAppOpens === id)
-      if (!layout) {
-        continue
-      }
-      const before: Move[] = []
-      restoreLayout(layout, before)
-      if (!before.length) {
-        continue
-      }
-      const placed = new Map(snapshot(true)?.windows.map((window) => [window.id, window]))
-      const moves = before.flatMap(({ id, rect }) => {
-        const window = placed.get(id)
-        return window && !rect.equals(Rect.from(window.rect))
-          ? [{ id, app: appOf(window), before: rect, after: Rect.from(window.rect) }]
-          : []
-      })
-      active.push({ app: id, moves, closed: false })
-    }
-    pending.clear()
     for (const id of opened) {
-      if (layouts().some((layout) => layout.whenAppOpens === id)) {
-        pending.add(id)
+      const layout = layouts().find((entry) => entry.whenAppOpens === id)
+      if (layout) {
+        const moves: TriggerMove[] = []
+        active.push({
+          app: id,
+          layout,
+          moves,
+          placement: { ...newPlacement(), targets: moves },
+          until: Date.now() + OPEN_APPS_WAIT_MS,
+          closed: false
+        })
       }
     }
-  }, 1_500)
+
+    // Retry as the app's windows appear, using the same placement to skip windows already moved.
+    const entry = active.at(-1)
+    if (
+      entry &&
+      Date.now() <= entry.until &&
+      entry.placement.saved.size < entry.layout.windows.length
+    ) {
+      const shot = snapshot(true)
+      if (shot) {
+        placeWindows(entry.layout, shot, entry.placement)
+      }
+    }
+  }, OPEN_APPS_LOOK_MS)
   triggerTimer.unref()
 }
 

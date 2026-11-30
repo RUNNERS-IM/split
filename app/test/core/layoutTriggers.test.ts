@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { Rect } from '../../src/core/geometry.ts'
-import { appChanges, movesToRestore, readLayout } from '../../src/core/layoutTriggers.ts'
+import {
+  appChanges,
+  movesToRestore,
+  readLayout,
+  uniqueApps
+} from '../../src/core/layoutTriggers.ts'
 
 describe('앱이 열리고 닫힐 때 배치 전환', () => {
   it('새 앱과 종료된 앱만 구분한다', () => {
@@ -20,6 +25,21 @@ describe('앱이 열리고 닫힐 때 배치 전환', () => {
       [3, { app: '다른 앱', rect: after }]
     ])
     expect(movesToRestore(saved, current)).toEqual([{ id: 1, rect: before }])
+  })
+
+  it('요청한 위치에서 6포인트 이내인 창은 이전 자리로 되돌린다', () => {
+    const before = new Rect(0, 0, 100, 100)
+    const after = new Rect(100, 100, 120, 100)
+    const actual = new Rect(100, 101, 115, 102)
+    const recorded = [{ id: 1, app: '계산기', before, after }]
+    expect(movesToRestore(recorded, new Map([[1, { app: '계산기', rect: actual }]]))).toEqual([
+      { id: 1, rect: before }
+    ])
+  })
+
+  it('같은 앱의 여러 실행 항목을 한 번만 표시한다', () => {
+    const chrome = { id: 'com.google.Chrome', name: 'Chrome' }
+    expect(uniqueApps([chrome, chrome])).toEqual([chrome])
   })
 
   it('이전 배치는 모니터 조건을 유지하고 앱 조건 없이 읽는다', () => {

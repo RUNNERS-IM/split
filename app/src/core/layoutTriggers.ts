@@ -75,6 +75,21 @@ export function appChanges(previous: ReadonlySet<string>, current: ReadonlySet<s
   }
 }
 
+export function uniqueApps(apps: readonly { id: string; name: string }[]) {
+  return [...new Map(apps.map((app) => [app.id, app])).values()]
+}
+
+const RESTORE_TOLERANCE = 6
+
+function atTarget(rect: Rect, target: Rect) {
+  return (
+    Math.abs(rect.x - target.x) <= RESTORE_TOLERANCE &&
+    Math.abs(rect.y - target.y) <= RESTORE_TOLERANCE &&
+    Math.abs(rect.width - target.width) <= RESTORE_TOLERANCE &&
+    Math.abs(rect.height - target.height) <= RESTORE_TOLERANCE
+  )
+}
+
 export type TriggerMove = { id: number; app: string; before: Rect; after: Rect }
 
 export function movesToRestore(
@@ -83,6 +98,6 @@ export function movesToRestore(
 ) {
   return recorded.flatMap(({ id, app, before, after }) => {
     const window = current.get(id)
-    return window?.app === app && window.rect.equals(after) ? [{ id, rect: before }] : []
+    return window?.app === app && atTarget(window.rect, after) ? [{ id, rect: before }] : []
   })
 }
