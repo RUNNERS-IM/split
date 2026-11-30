@@ -24,6 +24,8 @@ export type Settings = {
   shortcutSheet: boolean
   rearrangeOnDisplayChange: boolean
   aiAutoMode?: boolean
+  accountSync?: boolean
+  accountSyncOwner?: string
   feedback: FeedbackSettings
   /** Action name → shortcut such as "alt+super+left"; a missing action uses the default, null means cleared. */
   shortcuts: Record<string, string | null>
@@ -56,6 +58,7 @@ export type ViewState = {
   /** The App Store build has no update check. */
   store: boolean
   habitProUnlocked?: boolean
+  splitSyncedAt?: string | null
   /**
    * macOS desktop settings that make desktops pile up or change order when monitors come and go:
    * "Automatically rearrange Spaces" (reorders) and "Displays have separate Spaces" (separate).

@@ -188,6 +188,7 @@ export default function App() {
         {tab === 'account' && (
           <AccountTab
             state={state}
+            update={update}
             openSignIn={() => setSigningIn(true)}
             signOut={() => void window.split.phoneSignOut().then(show)}
           />

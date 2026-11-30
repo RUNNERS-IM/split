@@ -29,6 +29,7 @@ export function defaultSettings(): Settings {
     shortcutSheet: true,
     rearrangeOnDisplayChange: true,
     aiAutoMode: false,
+    accountSync: false,
     feedback: { ...DEFAULT_FEEDBACK },
     shortcuts: {},
     disabledApps: [],
@@ -102,6 +103,11 @@ export function sanitize(input: Partial<Settings> | null | undefined): Settings 
     autoUpdate: bool(raw.autoUpdate, defaults.autoUpdate),
     shortcutSheet: bool(raw.shortcutSheet, defaults.shortcutSheet),
     aiAutoMode: bool(raw.aiAutoMode, false),
+    accountSync: bool(raw.accountSync, false),
+    accountSyncOwner:
+      typeof raw.accountSyncOwner === 'string' && /^[a-f0-9]{64}$/.test(raw.accountSyncOwner)
+        ? raw.accountSyncOwner
+        : undefined,
     rearrangeOnDisplayChange: bool(raw.rearrangeOnDisplayChange, defaults.rearrangeOnDisplayChange),
     feedback: {
       style: pick(feedback.style, ['off', 'subtle', 'strong'] as const, DEFAULT_FEEDBACK.style),

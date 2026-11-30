@@ -7,6 +7,8 @@ import {
   absolutePlace,
   habitKey,
   learnedPlace,
+  learnedSample,
+  type HabitPlace,
   pendingAppWindows,
   recordHabit,
   relativePlace,
@@ -14,6 +16,71 @@ import {
 } from '../core/windowHabits.ts'
 import type { HabitAnswer } from '../shared/types'
 import type { Move } from '../core/engine.ts'
+
+import type { LearnedPlaceRow } from './accountSync.ts'
+
+const syncedPlaces = new Map<string, HabitPlace>()
+
+export function localLearnedPlaces(): LearnedPlaceRow[] {
+  return Object.entries(table()).flatMap(([key, habit]) => {
+    const record = learnedSample(habit)
+    if (!record) {
+      return []
+    }
+    const [ids, appId] = JSON.parse(key) as [string[], string]
+    const { display, ...rect } = record.place
+    return [
+      {
+        displaySetKey: JSON.stringify(ids),
+        appId,
+        rect: { ...rect, displayId: display },
+        seenDays: record.days.length
+      }
+    ]
+  })
+}
+
+function syncedKey(displaySetKey: string, appId: string) {
+  try {
+    const ids: unknown = JSON.parse(displaySetKey)
+    if (Array.isArray(ids) && ids.every((id) => typeof id === 'string')) {
+      return habitKey(ids, appId)
+    }
+  } catch {
+    // An old or invalid key cannot be matched to a monitor combination.
+  }
+}
+
+export function setSyncedPlaces(rows: LearnedPlaceRow[]) {
+  syncedPlaces.clear()
+  for (const { displaySetKey, appId, rect } of rows) {
+    const key = syncedKey(displaySetKey, appId)
+    if (key) {
+      syncedPlaces.set(key, {
+        display: rect.displayId,
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height
+      })
+    }
+  }
+}
+
+export function removeSyncedPlaces(rows: string[]) {
+  let changed = false
+  for (const row of rows) {
+    const [displaySetKey, appId] = JSON.parse(row) as [string, string]
+    const key = syncedKey(displaySetKey, appId)
+    if (key && table()[key]) {
+      delete table()[key]
+      changed = true
+    }
+  }
+  if (changed) {
+    save()
+  }
+}
 
 type Candidate = {
   id: number
@@ -145,7 +212,8 @@ export function observeWindowHabits(
     const habit = table()[key]
     if (excluded || awaiting.has(bundle)) {
       awaiting.delete(bundle)
-      const place = learnedPlace(habit)
+      const place =
+        habit?.choice === 'never' ? undefined : (learnedPlace(habit) ?? syncedPlaces.get(key))
       const monitor = shot.screens.find(({ id }) => id === place?.display)
       if (!place || !monitor) {
         continue
@@ -158,7 +226,7 @@ export function observeWindowHabits(
         continue
       }
       const candidate = { id, bundle, name, before: rect, target, key }
-      if (habit.choice === 'always') {
+      if (habit?.choice === 'always') {
         automatic.push(candidate)
       } else if (!prompt) {
         prompt = candidate
@@ -194,10 +262,7 @@ export function observeWindowHabits(
       if (!options.enabled() || generation !== observedGeneration) {
         return
       }
-      const habit = table()[candidate.key]
-      if (!habit) {
-        return
-      }
+      const habit = (table()[candidate.key] ??= { places: {} })
       const latest = options.snapshot()
       if (
         habitKey(

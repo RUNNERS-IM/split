@@ -29,6 +29,7 @@ import {
 } from '../core/layoutTriggers.ts'
 import type { Move } from '../core/engine.ts'
 import { layoutRects } from '../core/arrange.ts'
+import { shareLayout, type AccountLayout } from '../core/accountSync.ts'
 import { closedApps } from '../core/layoutApps.ts'
 import { Rect, rectWithGap } from '../core/geometry.ts'
 import type { LayoutSaveAnswer, LayoutSavePayload } from '../shared/types'
@@ -412,6 +413,38 @@ export function saveCurrentLayout(
   list.push(layout)
   write()
   return layout
+}
+
+export function parseAccountLayouts(raw: unknown): AccountLayout[] {
+  if (!Array.isArray(raw)) {
+    return []
+  }
+  return raw.flatMap((item: unknown) => {
+    const layout = readLayout(item, () => '')
+    return layout?.id ? [shareLayout(layout)] : []
+  })
+}
+
+export function replaceAccountLayouts(incoming: readonly AccountLayout[]) {
+  const previous = layouts()
+  if (JSON.stringify(previous.map(shareLayout)) === JSON.stringify(incoming)) {
+    return
+  }
+  const oldLayouts = new Map(previous.map((layout) => [layout.id, layout]))
+  saved = incoming.map((layout) => {
+    const old = oldLayouts.get(layout.id)
+    return {
+      ...layout,
+      windows: layout.windows.map((window) => ({
+        ...window,
+        title:
+          old?.windows.find(
+            ({ bundle, index }) => bundle === window.bundle && index === window.index
+          )?.title ?? ''
+      }))
+    }
+  })
+  write()
 }
 
 export function removeLayout(id: string): void {

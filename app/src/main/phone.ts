@@ -48,7 +48,7 @@ export type PhoneView = {
 
 export type PhoneHooks = {
   /** What the phone needs to draw this computer: monitors, shapes and saved layouts. */
-  state(): unknown
+  state(): Record<string, unknown>
   /** Runs one command and returns what goes back in `data`; throws to answer ok: false. */
   run(name: string, args: Record<string, unknown>): unknown
   /** The status or account changed, so open pages should be told. */
@@ -334,6 +334,52 @@ export function announceState(): void {
     return
   }
   send({ type: 'state', data: hooks.state() })
+}
+
+export function publishSplitDevice(data: Record<string, unknown>): boolean {
+  if (status !== 'connected' || !hooks) {
+    return false
+  }
+  send({ type: 'state', data: { ...hooks.state(), ...data } })
+  return true
+}
+
+export async function splitAccountRequest<T>(
+  path: string,
+  signal: AbortSignal,
+  method: 'GET' | 'PUT' | 'DELETE' = 'GET',
+  body?: unknown
+): Promise<{ status: number; data?: T }> {
+  const email = phoneView().email
+  const sendRequest = (token: string) =>
+    fetch(`${API_URL}/api/mobile/split/account/${path}`, {
+      method,
+      ...(method === 'PUT' && body !== undefined ? { body: JSON.stringify(body) } : {}),
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'User-Agent': USER_AGENT,
+        'Content-Type': 'application/json'
+      },
+      signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)])
+    })
+  const token = phoneAccessToken()
+  if (!email || !token || signal.aborted) {
+    return { status: 401 }
+  }
+  let response = await sendRequest(token)
+  if (response.status === 401 && !signal.aborted && (await refreshTokens())) {
+    const renewed = phoneAccessToken()
+    if (renewed && email === phoneView().email && !signal.aborted) {
+      response = await sendRequest(renewed)
+    }
+  }
+  if (!response.ok || response.status === 204) {
+    return { status: response.status }
+  }
+  const payload: unknown = await response.json()
+  const wrapped = payload as { code?: unknown; data?: unknown } | null
+  const data = wrapped && typeof wrapped === 'object' && 'code' in wrapped ? wrapped.data : payload
+  return { status: response.status, data: data as T }
 }
 
 function answer(message: { from?: unknown; id?: unknown; name?: unknown; args?: unknown }): void {

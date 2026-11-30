@@ -50,7 +50,7 @@ export function recordHabit(table: Habits, key: string, place: HabitPlace, day: 
   }
 }
 
-export function learnedPlace(habit?: Habit): HabitPlace | undefined {
+export function learnedSample(habit?: Habit) {
   if (!habit || habit.choice === 'never') {
     return undefined
   }
@@ -58,8 +58,12 @@ export function learnedPlace(habit?: Habit): HabitPlace | undefined {
   const total = places.reduce((sum, place) => sum + place.seen, 0)
   const best = places[0]
   if (best && best.days.length >= MIN_HABIT_DAYS && best.seen / total >= MIN_HABIT_SHARE) {
-    return best.place
+    return best
   }
+}
+
+export function learnedPlace(habit?: Habit): HabitPlace | undefined {
+  return learnedSample(habit)?.place
 }
 
 export function pendingAppWindows(
