@@ -1,5 +1,5 @@
 // General tab: the options card with the update check, the Desktops (Spaces) card and the Accessibility permission.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ViewState } from '../../../shared/types.ts'
 import type { Update } from '../App.tsx'
 import { Alert, Button, Card, Row, Section, Segmented, Switch } from '../components.tsx'
@@ -36,6 +36,54 @@ function useProblems(state: ViewState): string[] {
     problems.push(f('ConflictingWindowApps', state.conflictingApps.join(', ')))
   }
   return problems
+}
+
+function HabitPlacesRow() {
+  const { t, f } = useStrings()
+  const [count, setCount] = useState<number | null>(null)
+  const [clearing, setClearing] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    void window.split.countWindowHabits().then(
+      (value) => { if (active) setCount(value) },
+      () => { if (active) setCount(null) }
+    )
+    return () => { active = false }
+  }, [])
+
+  async function clear() {
+    setClearing(true)
+    setFailed(false)
+    try {
+      if (await window.split.clearWindowHabits()) {
+        setCount(0)
+      } else {
+        setFailed(true)
+      }
+    } catch {
+      setFailed(true)
+    } finally {
+      setClearing(false)
+    }
+  }
+
+  const hint = failed
+    ? t('HabitClearFailed')
+    : count === null
+      ? undefined
+      : count === 0
+        ? t('HabitPlacesNone')
+        : f('HabitPlacesCount', count)
+
+  return (
+    <Row title={t('HabitPlaces')} hint={hint} textWidth={TEXT_WIDTH}>
+      <Button small disabled={!count || clearing} onClick={() => void clear()}>
+        {t('HabitClearButton')}
+      </Button>
+    </Row>
+  )
 }
 
 export default function GeneralTab({ state, update }: { state: ViewState; update: Update }) {
@@ -92,11 +140,7 @@ export default function GeneralTab({ state, update }: { state: ViewState; update
               onChange={(aiAutoMode) => update((s) => ({ ...s, aiAutoMode }))}
             />
           </Row>
-          <Row title={t('HabitClear')} textWidth={TEXT_WIDTH}>
-            <Button small onClick={() => void window.split.clearWindowHabits()}>
-              {t('HabitClear')}
-            </Button>
-          </Row>
+          <HabitPlacesRow />
           <Row
             title={t('ShortcutSheetHold')}
             hint={t('ShortcutSheetHoldHint')}

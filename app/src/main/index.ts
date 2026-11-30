@@ -94,6 +94,7 @@ import { runSplitTestShots } from './testShots.ts'
 import type { HabitAnswer } from '../shared/types'
 import {
   clearWindowHabits,
+  countWindowHabits,
   forgetHabitObservations,
   noteHabitAppChanges,
   observeWindowHabits
@@ -1075,11 +1076,14 @@ function changeSettings(next: Settings): ViewState {
 }
 
 function registerIpc(): void {
+  ipcMain.handle('habit:count', (event) => {
+    if (event.sender !== settingsWindow?.webContents) throw new Error('Settings window required')
+    return countWindowHabits()
+  })
   ipcMain.handle('habit:clear', (event) => {
-    if (event.sender === settingsWindow?.webContents) {
-      hideHabitPrompt()
-      clearWindowHabits()
-    }
+    if (event.sender !== settingsWindow?.webContents || !clearWindowHabits()) return false
+    hideHabitPrompt()
+    return true
   })
   ipcMain.handle('state:get', () => viewState())
   ipcMain.handle('settings:save', (_event, next: Settings) => changeSettings(next))
