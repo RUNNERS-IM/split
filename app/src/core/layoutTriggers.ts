@@ -81,16 +81,36 @@ export function uniqueApps(apps: readonly { id: string; name: string }[]) {
 
 const RESTORE_TOLERANCE = 6
 
-function atTarget(rect: Rect, target: Rect) {
+function atPosition(rect: Rect, target: Rect) {
   return (
     Math.abs(rect.x - target.x) <= RESTORE_TOLERANCE &&
-    Math.abs(rect.y - target.y) <= RESTORE_TOLERANCE &&
+    Math.abs(rect.y - target.y) <= RESTORE_TOLERANCE
+  )
+}
+
+function atTarget(rect: Rect, target: Rect) {
+  return (
+    atPosition(rect, target) &&
     Math.abs(rect.width - target.width) <= RESTORE_TOLERANCE &&
     Math.abs(rect.height - target.height) <= RESTORE_TOLERANCE
   )
 }
 
 export type TriggerMove = { id: number; app: string; before: Rect; after: Rect }
+
+/** Ignore a stale snapshot and allow the app to adjust its size, but not its position. */
+export function appliedTarget(
+  move: TriggerMove,
+  window: { app: string; rect: Rect } | undefined
+): Rect | undefined {
+  if (
+    window?.app === move.app &&
+    !window.rect.equals(move.before) &&
+    atPosition(window.rect, move.after)
+  ) {
+    return window.rect
+  }
+}
 
 export function movesToRestore(
   recorded: readonly TriggerMove[],

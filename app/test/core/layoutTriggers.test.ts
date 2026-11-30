@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Rect } from '../../src/core/geometry.ts'
 import {
   appChanges,
+  appliedTarget,
   movesToRestore,
   readLayout,
   uniqueApps
@@ -35,6 +36,24 @@ describe('앱이 열리고 닫힐 때 배치 전환', () => {
     expect(movesToRestore(recorded, new Map([[1, { app: '계산기', rect: actual }]]))).toEqual([
       { id: 1, rect: before }
     ])
+  })
+
+  it('옛 응답은 무시하고 앱이 크기를 제한한 실제 자리는 복원 대상으로 기억한다', () => {
+    const before = new Rect(-536, -757, 971, 712)
+    const move = { id: 1, app: '체스', before, after: new Rect(60, 80, 971, 712) }
+    expect(appliedTarget(move, { app: '체스', rect: before })).toBeUndefined()
+
+    const actual = new Rect(60, 80, 906, 712)
+    const after = appliedTarget(move, { app: '체스', rect: actual })
+    expect(after).toBe(actual)
+    const recorded = [{ ...move, after: after! }]
+    expect(movesToRestore(recorded, new Map([[1, { app: '체스', rect: actual }]]))).toEqual([
+      { id: 1, rect: before }
+    ])
+    const manuallyResized = new Rect(60, 80, 800, 712)
+    expect(
+      movesToRestore(recorded, new Map([[1, { app: '체스', rect: manuallyResized }]]))
+    ).toEqual([])
   })
 
   it('같은 앱의 여러 실행 항목을 한 번만 표시한다', () => {

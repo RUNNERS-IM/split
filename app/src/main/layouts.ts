@@ -19,6 +19,7 @@ import {
 } from 'electron'
 import {
   appChanges,
+  appliedTarget,
   movesToRestore,
   readLayout,
   type SavedLayout,
@@ -540,6 +541,7 @@ export function startLayoutTriggers() {
     layout: SavedLayout
     placement: Placement
     moves: TriggerMove[]
+    verify: Map<TriggerMove, number>
     until: number
     closed: boolean
   }[] = []
@@ -557,6 +559,30 @@ export function startLayoutTriggers() {
       for (const entry of active) {
         if (entry.app === id) {
           entry.closed = true
+        }
+      }
+    }
+    // The Accessibility API can still expose the old frame immediately after moving a window.
+    // Read back on a later tick and only accept a new frame at the requested position.
+    const now = Date.now()
+    for (const entry of active) {
+      if (!entry.verify.size || (entry !== active.at(-1) && !entry.closed)) {
+        continue
+      }
+      const shot = snapshot(true)
+      const windows = new Map(
+        shot?.windows.map((window) => [
+          window.id,
+          { app: appOf(window), rect: Rect.from(window.rect) }
+        ])
+      )
+      for (const [move, deadline] of entry.verify) {
+        const actual = appliedTarget(move, windows.get(move.id))
+        if (actual) {
+          move.after = actual
+        }
+        if (actual || now >= deadline || entry.closed) {
+          entry.verify.delete(move)
         }
       }
     }
@@ -594,6 +620,7 @@ export function startLayoutTriggers() {
           app: id,
           layout,
           moves,
+          verify: new Map(),
           placement: { ...newPlacement(), targets: moves },
           until: Date.now() + OPEN_APPS_WAIT_MS,
           closed: false
@@ -610,7 +637,11 @@ export function startLayoutTriggers() {
     ) {
       const shot = snapshot(true)
       if (shot) {
+        const previousCount = entry.moves.length
         placeWindows(entry.layout, shot, entry.placement)
+        for (const move of entry.moves.slice(previousCount)) {
+          entry.verify.set(move, now + 2_000)
+        }
       }
     }
   }, OPEN_APPS_LOOK_MS)
