@@ -35,6 +35,7 @@ function Save({ payload }: { payload: LayoutSavePayload }) {
   const [name, setName] = useState(payload.defaultName)
   const [auto, setAuto] = useState(true)
   const [openApps, setOpenApps] = useState(false)
+  const [whenAppOpens, setWhenAppOpens] = useState('')
   const field = useRef<HTMLInputElement>(null)
   useEffect(() => field.current?.select(), [])
   const cancel = () => void window.split.answerLayoutSave(null)
@@ -44,7 +45,12 @@ function Save({ payload }: { payload: LayoutSavePayload }) {
       className="dialog layout"
       onSubmit={(event) => {
         event.preventDefault()
-        void window.split.answerLayoutSave({ name, restoresForDisplays: auto, opensApps: openApps })
+        void window.split.answerLayoutSave({
+          name,
+          restoresForDisplays: auto,
+          opensApps: openApps,
+          whenAppOpens
+        })
       }}
     >
       <SplitIcon className="dialog-icon" />
@@ -80,6 +86,33 @@ function Save({ payload }: { payload: LayoutSavePayload }) {
                 <span>{payload.openApps}</span>
               </label>
               {/* Shows what Pro is; the box itself is locked only once buying opens and Pro is not bought. */}
+              <button
+                type="button"
+                className="pro-pill"
+                title="Split Pro"
+                onClick={() => void window.split.showPro()}
+              >
+                Pro
+              </button>
+            </div>
+          )}
+          {payload.trigger && (
+            <div className="layout-pro-row">
+              <label>
+                <span>{payload.trigger.label}</span>
+                <select
+                  value={whenAppOpens}
+                  disabled={payload.trigger.locked}
+                  onChange={(event) => setWhenAppOpens(event.target.value)}
+                >
+                  <option value="">{payload.trigger.none}</option>
+                  {payload.trigger.apps.map(({ id, name }) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <button
                 type="button"
                 className="pro-pill"

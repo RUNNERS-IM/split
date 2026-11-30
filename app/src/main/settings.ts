@@ -28,6 +28,7 @@ export function defaultSettings(): Settings {
     autoUpdate: true,
     shortcutSheet: true,
     rearrangeOnDisplayChange: true,
+    aiAutoMode: false,
     feedback: { ...DEFAULT_FEEDBACK },
     shortcuts: {},
     disabledApps: [],
@@ -100,6 +101,7 @@ export function sanitize(input: Partial<Settings> | null | undefined): Settings 
     showTrayIcon: bool(raw.showTrayIcon, defaults.showTrayIcon),
     autoUpdate: bool(raw.autoUpdate, defaults.autoUpdate),
     shortcutSheet: bool(raw.shortcutSheet, defaults.shortcutSheet),
+    aiAutoMode: bool(raw.aiAutoMode, false),
     rearrangeOnDisplayChange: bool(raw.rearrangeOnDisplayChange, defaults.rearrangeOnDisplayChange),
     feedback: {
       style: pick(feedback.style, ['off', 'subtle', 'strong'] as const, DEFAULT_FEEDBACK.style),

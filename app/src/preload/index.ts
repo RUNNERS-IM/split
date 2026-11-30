@@ -24,12 +24,15 @@ const api: SplitApi = {
   phoneResetPassword: (email, code, password) =>
     ipcRenderer.invoke('phone:resetPassword', email, code, password),
   phoneSignOut: () => ipcRenderer.invoke('phone:signOut'),
+  phoneSetNickname: (name) => ipcRenderer.invoke('phone:setNickname', name),
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
   restoreDefaultShortcuts: () => ipcRenderer.invoke('shortcuts:restore'),
   setRecording: (recording) => ipcRenderer.invoke('shortcuts:recording', recording),
   previewFeedback: () => ipcRenderer.invoke('feedback:preview'),
   openLink: (kind) => ipcRenderer.invoke('link:open', kind),
   requestTrust: () => ipcRenderer.invoke('trust:request'),
+  clearWindowHabits: () => ipcRenderer.invoke('habit:clear'),
+  answerWindowHabit: (id, answer) => ipcRenderer.invoke('habit:answer', id, answer),
   checkForUpdates: () => ipcRenderer.invoke('update:check'),
   onSettingsTab: (listener) => {
     const handler = (_event: IpcRendererEvent, tab: SettingsTab, signIn: boolean) =>

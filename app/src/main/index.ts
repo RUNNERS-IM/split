@@ -21,15 +21,18 @@ import {
   nativeImage,
   powerMonitor,
   screen,
+  session,
   shell,
   systemPreferences,
-  Tray
+  Tray,
+  webContents
 } from 'electron'
 import { ALL, type Action, cycleStep } from '../core/actions.ts'
 import {
   Engine,
   type Outcome,
   type Snapshot,
+  type Move,
   screenContaining,
   screensInConsistentOrder
 } from '../core/engine.ts'
@@ -56,6 +59,7 @@ import {
   layouts,
   onLayoutsChanged,
   restoreLayout,
+  startLayoutTriggers,
   setupLayouts,
   SHAPES,
   type LayoutShape
@@ -65,6 +69,7 @@ import {
   phoneView,
   resetPassword,
   sendCode,
+  setNickname,
   setupPhone,
   signIn,
   signOut
@@ -76,15 +81,24 @@ import {
   createOverlay,
   fromDip,
   hideFeedback,
+  hideHabitPrompt,
   hideSheet,
   showFeedback,
+  showHabitPrompt,
   showSheet
 } from './overlay.ts'
 import { bindings, loadSettings, sanitize, saveSettings, shortcutText } from './settings.ts'
 import { checkForUpdatesNow, startUpdater } from './updater.ts'
 import { keepHidden, prepareTestShots, readTestShots } from './runners/test-shots.ts'
 import { runSplitTestShots } from './testShots.ts'
-import { proSublabel } from './pro.ts'
+import type { HabitAnswer } from '../shared/types'
+import {
+  clearWindowHabits,
+  forgetHabitObservations,
+  noteHabitAppChanges,
+  observeWindowHabits
+} from './windowHabits.ts'
+import { proSublabel, proUnlocked } from './pro.ts'
 import { preparePanel, setupTrayPanel, showPanelAtPointer, togglePanelUnder } from './trayPanel.ts'
 
 const WEBSITE_URL = 'https://runners.im/tools/split'
@@ -111,14 +125,15 @@ const BLOCKED_APPS = new Set([
 
 /** Settings sections in the order the macOS settings window and the shortcut list show them. */
 const SECTIONS: [string, Action[]][] = [
-  ['SectionBasic', ['MoveToCenter', 'MoveToFullscreen']],
+  ['SectionBasic', ['MoveToCenter', 'MoveToFullscreen', 'MaximizeHeight']],
   ['SectionArrange', ['ArrangeWindows']],
   ['SectionHalves', ['MoveToLeftHalf', 'MoveToRightHalf', 'MoveToTopHalf', 'MoveToBottomHalf']],
   [
     'SectionCorners',
     ['MoveToUpperLeft', 'MoveToUpperRight', 'MoveToLowerLeft', 'MoveToLowerRight']
   ],
-  ['SectionThirds', ['MoveToPreviousThird', 'MoveToNextThird']],
+  ['SectionThirds', ['MoveToPreviousThird', 'MoveToNextThird', 'FirstTwoThirds', 'LastTwoThirds']],
+  ['SectionEdges', ['MoveLeft', 'MoveRight', 'MoveUp', 'MoveDown']],
   ['SectionDisplays', ['MoveToPreviousDisplay', 'MoveToNextDisplay']],
   ['SectionSize', ['MakeLarger', 'MakeSmaller']],
   ['SectionHistory', ['UndoLastMove', 'RedoLastMove']]
@@ -126,10 +141,11 @@ const SECTIONS: [string, Action[]][] = [
 
 /** Tray menu groups, in the same order as the shortcut settings. */
 const MENU_GROUPS: Action[][] = [
-  ['MoveToCenter', 'MoveToFullscreen', 'ArrangeWindows'],
+  ['MoveToCenter', 'MoveToFullscreen', 'MaximizeHeight', 'ArrangeWindows'],
   ['MoveToLeftHalf', 'MoveToRightHalf', 'MoveToTopHalf', 'MoveToBottomHalf'],
   ['MoveToUpperLeft', 'MoveToUpperRight', 'MoveToLowerLeft', 'MoveToLowerRight'],
-  ['MoveToPreviousThird', 'MoveToNextThird'],
+  ['MoveToPreviousThird', 'MoveToNextThird', 'FirstTwoThirds', 'LastTwoThirds'],
+  ['MoveLeft', 'MoveRight', 'MoveUp', 'MoveDown'],
   ['MoveToPreviousDisplay', 'MoveToNextDisplay'],
   ['MakeLarger', 'MakeSmaller'],
   ['UndoLastMove', 'RedoLastMove']
@@ -161,6 +177,7 @@ type Native = {
   snapshot(withWindows: boolean): NativeSnapshot
   apply(moves: { id: number; rect: NativeRect }[]): void
   isTrusted(prompt: boolean): boolean
+  runningApps?(): { id: string; name: string }[]
   frontmostApp(): { id: string; name: string } | null
   watch(callback: (event: NativeEvent) => void): void
 }
@@ -226,7 +243,12 @@ function withDockFix(raw: Native): Native {
 const native = withDockFix(loadNative())
 
 function toSnapshot(raw: NativeSnapshot): Snapshot {
-  const window = (w: NativeWindow) => ({ id: w.id, rect: Rect.from(w.rect), app: w.app })
+  const window = (w: NativeWindow) => ({
+    id: w.id,
+    rect: Rect.from(w.rect),
+    app: w.app,
+    bundle: w.bundle
+  })
   return {
     active: raw.active ? window(raw.active) : null,
     // Why: macOS gives window and screen positions in points already, so the gap needs no scaling there.
@@ -311,6 +333,7 @@ function viewState(): ViewState {
     version: displayVersion(),
     platform: textPlatform(),
     store: STORE,
+    habitProUnlocked: proUnlocked(),
     spaces: MAC && !STORE ? spacesSettings() : null,
     strings: strings(),
     locale: currentLanguage(),
@@ -401,9 +424,42 @@ function perform(action: Action): void {
     return
   }
   const refusing = raw.refusingApp ?? (refusingApp === activeApp ? null : refusingApp)
-  setRefusingApp(refusing, raw.active?.app === refusing ? raw.active?.bundle : undefined)
+  const alreadyRefusing = refusing !== null && refusing === refusingApp
+  setRefusingApp(refusing, refusingBundle(raw, refusing))
   showOutcome(action, outcome, snapshot)
+  // Why: after "Later" on the reopen alert, a shortcut on that app only beeped, so it felt like
+  // Split sometimes does nothing. The first refusal already has the alert, so only later ones.
+  if (alreadyRefusing && outcome.feedback.kind === 'Failed' && !askingToReopen) {
+    showRefusedNotice(refusing)
+  }
   recordSoon()
+}
+
+/** "Chrome won't let Split move its windows" on the monitor under the pointer, as the shortcut is pressed. */
+function showRefusedNotice(name: string): void {
+  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
+  showFeedback({
+    ...overlayBase(),
+    kind: 'label',
+    rects: [Rect.from(fromDip(area))],
+    title: t('ApplicationRefused.Title', name),
+    shortcut: '',
+    // Why: the first paragraph of the alert says why and what fixes it; the rest is about lost tabs.
+    tip: t('ApplicationRefused.Body', name).split('\n\n')[0] ?? ''
+  })
+}
+
+/** The bundle id of the refusing app when it is the one in front, so the first refusal can offer to reopen it. */
+function refusingBundle(raw: NativeSnapshot, refusing: string | null): string | undefined {
+  if (!refusing) {
+    return undefined
+  }
+  if (raw.active?.app === refusing) {
+    return raw.active.bundle
+  }
+  // Why: an app that refuses gives no focused window, so there is no active window to take the bundle from.
+  const front = native.frontmostApp()
+  return front?.name === refusing && front.id ? front.id : undefined
 }
 
 /**
@@ -658,7 +714,7 @@ function menuTemplate(panel: boolean): MenuItemConstructorOptions[] {
       ? []
       : [
           {
-            label: phone.email ?? t('AccountSignInLine'),
+            label: phone.email ? phone.nickname || phone.email : t('AccountSignInLine'),
             click: () => showSettings('account', !phone.email)
           },
           { type: 'separator' as const }
@@ -990,6 +1046,13 @@ function applyLoginDefault(): void {
 function changeSettings(next: Settings): ViewState {
   const previous = settings
   settings = sanitize(next)
+  if (!proUnlocked()) {
+    settings.aiAutoMode = false
+  }
+  if (!settings.aiAutoMode && previous.aiAutoMode) {
+    forgetHabitObservations()
+    hideHabitPrompt()
+  }
   saveSettings(settings)
   if (
     JSON.stringify(previous.shortcuts) !== JSON.stringify(settings.shortcuts) ||
@@ -1006,15 +1069,18 @@ function changeSettings(next: Settings): ViewState {
   if (previous.showTrayIcon !== settings.showTrayIcon) {
     updateTray()
   }
-  if (!STORE && previous.autoUpdate !== settings.autoUpdate) {
-    startUpdater(settings.autoUpdate)
-  }
   const state = viewState()
   pushState()
   return state
 }
 
 function registerIpc(): void {
+  ipcMain.handle('habit:clear', (event) => {
+    if (event.sender === settingsWindow?.webContents) {
+      hideHabitPrompt()
+      clearWindowHabits()
+    }
+  })
   ipcMain.handle('state:get', () => viewState())
   ipcMain.handle('settings:save', (_event, next: Settings) => changeSettings(next))
   ipcMain.handle('shortcuts:restore', () => {
@@ -1072,6 +1138,10 @@ function registerIpc(): void {
       state: viewState()
     })
   )
+  ipcMain.handle('phone:setNickname', async (_event, name: unknown) => ({
+    error: await setNickname(typeof name === 'string' ? name : ''),
+    state: viewState()
+  }))
   ipcMain.handle('phone:signOut', () => {
     signOut()
     return viewState()
@@ -1238,7 +1308,17 @@ async function offerToQuitSpectacle(pids: number[]): Promise<void> {
   await removeLoginItem('Spectacle')
 }
 
+// Why: Electron grants every web permission by default. Split's pages are its own and need none, so location, camera,
+// microphone, notifications and the rest are refused at once (user, 2026-11-27: "I don't know why location is needed").
+function refuseWebPermissions(): void {
+  session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) =>
+    callback(false)
+  )
+  session.defaultSession.setPermissionCheckHandler(() => false)
+}
+
 function start(): void {
+  refuseWebPermissions()
   loadLanguage()
   // Why: Chromium writes AppleTextDirection = 1 to Split's defaults when it starts in Arabic and
   // never clears it, so after a switch to another language the menus stayed mirrored.
@@ -1277,16 +1357,64 @@ function start(): void {
     },
     canOpenApps: process.platform === 'darwin' && !STORE
   })
-  startDisplayWatcher({
-    settings: () => settings,
-    snapshot: () => {
-      const raw = native.snapshot(true)
-      const snapshot = toSnapshot(raw)
-      return {
-        ...snapshot,
-        screens: snapshot.screens.map((s, i) => ({ ...s, id: raw.screens[i].id }))
+  const displaySnapshot = () => {
+    const raw = native.snapshot(true)
+    const shot = toSnapshot(raw)
+    return {
+      ...shot,
+      screens: shot.screens.map((display, i) => ({ ...display, id: raw.screens[i].id }))
+    }
+  }
+  const applyMoves = (moves: Move[]) => native.apply(moves)
+  const habitOptions = {
+    enabled: () => Boolean(settings.aiAutoMode && trusted && proUnlocked()),
+    snapshot: displaySnapshot,
+    arrange: (moves: Move[], previous: Move[]) => {
+      try {
+        applyMoves(moves)
+        engine.rememberArrangement(previous)
+        showFeedback({
+          ...overlayBase(),
+          kind: 'label',
+          rects: [],
+          title: t('HabitMoved'),
+          shortcut: '',
+          tip: t('DisplayUndoTip', shortcutLabel('UndoLastMove'))
+        })
+      } catch (error) {
+        console.error('split: window habits:', error)
       }
     },
+    suggest: (name: string, answer: (choice: HabitAnswer) => void) => {
+      showHabitPrompt(
+        {
+          ...overlayBase(),
+          kind: 'label',
+          rects: [],
+          title: t('HabitSuggest', name),
+          shortcut: '',
+          tip: ''
+        },
+        answer
+      )
+    },
+    runningApps: native.runningApps
+      ? () => new Set(native.runningApps?.().map(({ id }) => id))
+      : undefined
+  }
+  startLayoutTriggers((opened, closed) => {
+    if (habitOptions.enabled()) {
+      noteHabitAppChanges(opened, closed)
+      if (opened.length) {
+        recordSoon()
+      }
+    }
+  })
+  startDisplayWatcher({
+    settings: () => settings,
+    snapshot: displaySnapshot,
+    habitsEnabled: habitOptions.enabled,
+    observeHabits: (shot, excluded) => observeWindowHabits(habitOptions, shot, excluded),
     displayIds: () => native.snapshot(false).screens.map((s) => s.id),
     apply: (moves) =>
       native.apply(
@@ -1299,7 +1427,12 @@ function start(): void {
     // A layout saved for exactly these monitors wins over rearranging by area.
     restoreSavedLayout: (ids) => {
       const layout = layoutRestoringForDisplays(ids)
-      return layout ? restoreLayout(layout) : null
+      if (!layout) {
+        return null
+      }
+      const previous: Move[] = []
+      const count = restoreLayout(layout, previous)
+      return { count, ids: previous.map(({ id }) => id) }
     },
     onArranged: showDisplayNotice
   })
@@ -1340,7 +1473,7 @@ function start(): void {
   if (!testShots) {
     applyLoginDefault()
     if (!STORE) {
-      startUpdater(settings.autoUpdate)
+      startUpdater(() => settings.autoUpdate)
     }
     if (!trusted) {
       askForTrust()
@@ -1444,8 +1577,18 @@ function testScreens() {
       guideGranted()
     },
     showDisplayNotice: () => showDisplayNotice(3, false),
+    showRefusedNotice: () => showRefusedNotice('Google Chrome'),
     openSheet,
+    signInForTest: (password: string) => signIn('login', 'kim@example.com', password),
+    signOutForTest: signOut,
     languageChanged() {
+      // Why: pages opened in Arabic keep dir="rtl" from dom-ready, so the next language's menu came out mirrored.
+      const dir = rightToLeft() ? 'rtl' : 'ltr'
+      for (const contents of webContents.getAllWebContents()) {
+        void contents
+          .executeJavaScript(`document.documentElement.dir = "${dir}"`)
+          .catch(() => undefined)
+      }
       updateTray()
       pushState()
     }

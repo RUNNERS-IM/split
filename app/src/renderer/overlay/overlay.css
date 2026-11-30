@@ -104,3 +104,34 @@ body {
     opacity: 1;
   }
 }
+
+.habit-prompt {
+  margin: 0 6px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--label-bg);
+  color: var(--label-fg);
+  border: 1px solid var(--label-border);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.habit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.habit-actions .rw-button {
+  border: 1px solid var(--label-border);
+}
+
+.habit-actions .rw-button.default {
+  border-color: var(--rw-primary);
+}
+
+.habit-actions .rw-button.default:hover {
+  background: color-mix(in srgb, var(--rw-primary) 85%, var(--rw-on-primary));
+}
