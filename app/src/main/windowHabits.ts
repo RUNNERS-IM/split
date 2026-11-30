@@ -38,6 +38,7 @@ let habits: Habits | undefined
 let seen: ReadonlySet<string> | undefined
 let awaiting = new Set<string>()
 let generation = 0
+const movedBySplit = new Map<number, { bundle?: string; rect: Rect }>()
 
 function table(): Habits {
   if (!habits) {
@@ -53,8 +54,8 @@ function table(): Habits {
 
 function save() {
   try {
-    writeFileSync(`${file()  }.tmp`, JSON.stringify(table()), { mode: 0o600 })
-    renameSync(`${file()  }.tmp`, file())
+    writeFileSync(`${file()}.tmp`, JSON.stringify(table()), { mode: 0o600 })
+    renameSync(`${file()}.tmp`, file())
   } catch (error) {
     console.error('split: window habits:', error)
   }
@@ -64,6 +65,7 @@ export function forgetHabitObservations() {
   generation += 1
   seen = undefined
   awaiting.clear()
+  movedBySplit.clear()
 }
 
 export function clearWindowHabits() {
@@ -86,15 +88,28 @@ export function observeWindowHabits(
     return
   }
 
-  const bundles = new Set(shot.windows.map((window) => window.bundle).filter(Boolean))
+  const bundles = new Set(
+    shot.windows.map((window) => window.bundle).filter((id): id is string => Boolean(id))
+  )
   const running = options.runningApps?.() ?? bundles
   const previous = seen
   seen = running
   for (const bundle of awaiting) {
-    if (!running.has(bundle)) {awaiting.delete(bundle)}
+    if (!running.has(bundle)) {
+      awaiting.delete(bundle)
+    }
   }
   for (const bundle of running) {
-    if (previous && !previous.has(bundle)) {awaiting.add(bundle)}
+    if (previous && !previous.has(bundle)) {
+      awaiting.add(bundle)
+    }
+  }
+
+  const windowIds = new Set(shot.windows.map(({ id }) => id))
+  for (const id of movedBySplit.keys()) {
+    if (!windowIds.has(id)) {
+      movedBySplit.delete(id)
+    }
   }
 
   const ids = shot.screens.map((screen) => screen.id)
@@ -106,23 +121,37 @@ export function observeWindowHabits(
 
   for (const window of shot.windows) {
     const { id, bundle, app: name, rect } = window
-    if (!bundle || observed.has(bundle) || excluded?.has(id)) {continue}
+    if (excluded?.has(id)) {
+      movedBySplit.set(id, { bundle, rect })
+      if (bundle) {
+        awaiting.delete(bundle)
+      }
+      continue
+    }
+    if (!bundle || observed.has(bundle)) {
+      continue
+    }
     observed.add(bundle)
     const screen = shot.screens.find(({ frame }) => frame.containsPoint(rect.midX(), rect.midY()))
-    if (!screen || screen.workArea.width <= 0 || screen.workArea.height <= 0) {continue}
+    if (!screen || screen.workArea.width <= 0 || screen.workArea.height <= 0) {
+      continue
+    }
     const key = habitKey(ids, bundle)
     const habit = table()[key]
     if (excluded || awaiting.has(bundle)) {
       awaiting.delete(bundle)
       const place = learnedPlace(habit)
       const monitor = shot.screens.find(({ id }) => id === place?.display)
-      if (!place || !monitor) {continue}
+      if (!place || !monitor) {
+        continue
+      }
       const target = absolutePlace(place, monitor.workArea)
       if (
         target.equals(rect) ||
         JSON.stringify(relativePlace(screen.id, screen.workArea, rect)) === JSON.stringify(place)
-      )
-        {continue}
+      ) {
+        continue
+      }
       const candidate = { id, bundle, name, before: rect, target, key }
       if (habit.choice === 'always') {
         automatic.push(candidate)
@@ -131,13 +160,23 @@ export function observeWindowHabits(
       }
       continue
     }
+    const moved = movedBySplit.get(id)
+    if (moved?.bundle === bundle && moved.rect.equals(rect)) {
+      continue
+    }
+    movedBySplit.delete(id)
     if (habit?.choice !== 'never') {
-      dirty =
-        recordHabit(table(), key, relativePlace(screen.id, screen.workArea, rect), day) || dirty
+      recordHabit(table(), key, relativePlace(screen.id, screen.workArea, rect), day)
+      dirty = true
     }
   }
-  if (dirty) {save()}
+  if (dirty) {
+    save()
+  }
   if (automatic.length) {
+    for (const { id, bundle, target } of automatic) {
+      movedBySplit.set(id, { bundle, rect: target })
+    }
     options.arrange(
       automatic.map(({ id, target }) => ({ id, rect: target })),
       automatic.map(({ id, before }) => ({ id, rect: before }))
@@ -147,26 +186,34 @@ export function observeWindowHabits(
     const candidate = prompt
     const observedGeneration = generation
     options.suggest(candidate.name, (choice) => {
-      if (!options.enabled() || generation !== observedGeneration) {return}
+      if (!options.enabled() || generation !== observedGeneration) {
+        return
+      }
       const habit = table()[candidate.key]
-      if (!habit) {return}
+      if (!habit) {
+        return
+      }
       const latest = options.snapshot()
       if (
         habitKey(
           latest.screens.map(({ id }) => id),
           candidate.bundle
         ) !== candidate.key
-      )
-        {return}
+      ) {
+        return
+      }
       if (choice !== 'move') {
         habit.choice = choice
         save()
       }
-      if (choice === 'never') {return}
+      if (choice === 'never') {
+        return
+      }
       const window = latest.windows.find(
         ({ id, bundle }) => id === candidate.id && bundle === candidate.bundle
       )
       if (window?.rect.equals(candidate.before)) {
+        movedBySplit.set(candidate.id, { bundle: candidate.bundle, rect: candidate.target })
         options.arrange(
           [{ id: candidate.id, rect: candidate.target }],
           [{ id: candidate.id, rect: candidate.before }]

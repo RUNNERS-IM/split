@@ -6,7 +6,7 @@ const POSITION_STEPS = 20
 
 export type HabitPlace = { display: string; x: number; y: number; width: number; height: number }
 export type Habit = {
-  places: Record<string, { place: HabitPlace; days: string[] }>
+  places: Record<string, { place: HabitPlace; days: string[]; seen: number; lastSeen: string }>
   choice?: 'always' | 'never'
 }
 export type Habits = Record<string, Habit>
@@ -35,20 +35,29 @@ export function absolutePlace(place: HabitPlace, area: Rect): Rect {
   ).rounded()
 }
 
-export function recordHabit(table: Habits, key: string, place: HabitPlace, day: string): boolean {
+export function recordHabit(table: Habits, key: string, place: HabitPlace, day: string): void {
   const habit = (table[key] ??= { places: {} })
-  const sample = (habit.places[JSON.stringify(place)] ??= { place, days: [] })
-  if (sample.days.includes(day)) {return false}
-  sample.days.push(day)
-  return true
+  const sample = (habit.places[JSON.stringify(place)] ??= {
+    place,
+    days: [],
+    seen: 0,
+    lastSeen: day
+  })
+  sample.seen += 1
+  sample.lastSeen = day
+  if (!sample.days.includes(day)) {
+    sample.days.push(day)
+  }
 }
 
 export function learnedPlace(habit?: Habit): HabitPlace | undefined {
-  if (!habit || habit.choice === 'never') {return undefined}
-  const places = Object.values(habit.places).sort((a, b) => b.days.length - a.days.length)
-  const total = places.reduce((sum, place) => sum + place.days.length, 0)
+  if (!habit || habit.choice === 'never') {
+    return undefined
+  }
+  const places = Object.values(habit.places).sort((a, b) => b.seen - a.seen)
+  const total = places.reduce((sum, place) => sum + place.seen, 0)
   const best = places[0]
-  if (best && best.days.length >= MIN_HABIT_DAYS && best.days.length / total >= MIN_HABIT_SHARE) {
+  if (best && best.days.length >= MIN_HABIT_DAYS && best.seen / total >= MIN_HABIT_SHARE) {
     return best.place
   }
 }

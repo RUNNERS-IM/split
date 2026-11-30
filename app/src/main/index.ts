@@ -32,6 +32,7 @@ import {
   Engine,
   type Outcome,
   type Snapshot,
+  type Move,
   screenContaining,
   screensInConsistentOrder
 } from '../core/engine.ts'
@@ -1016,7 +1017,6 @@ function applyLoginDefault(): void {
     shouldTurnOnAtLogin({
       applied,
       store: STORE,
-      habitProUnlocked: proUnlocked(),
       wanted: settings.launchAtLogin,
       on: loginItemEnabled()
     })

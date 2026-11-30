@@ -84,7 +84,7 @@ export default function GeneralTab({ state, update }: { state: ViewState; update
               }
             />
           </Row>
-          <Row title={t('HabitMode') + ' · Pro'} hint={t('HabitHint')} textWidth={TEXT_WIDTH}>
+          <Row title={`${t('HabitMode')} · Pro`} hint={t('HabitHint')} textWidth={TEXT_WIDTH}>
             <Switch
               label={t('HabitMode')}
               checked={Boolean(settings.aiAutoMode && state.habitProUnlocked)}
