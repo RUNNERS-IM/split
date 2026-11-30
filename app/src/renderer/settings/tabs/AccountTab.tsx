@@ -6,7 +6,8 @@ import type { ViewState } from '../../../shared/types.ts'
 import { accountText } from '../../runners-account/runners-account'
 import panda from '../../runners-account/assets/panda/face.webp'
 import signInPanda from '../../runners-account/assets/panda/signin.webp'
-import { Button, Card, Row, Section } from '../components.tsx'
+import { Button, Card, Row, Section, Switch } from '../components.tsx'
+import type { Update } from '../App.tsx'
 import { useStrings } from '../strings.ts'
 
 /** The kit's NICKNAME_MAX. Over it, the row says so before anything goes to the server. */
@@ -89,14 +90,16 @@ const PHONE_STATUS_KEYS: Record<Exclude<ViewState['phone']['status'], 'signedOut
 
 export default function AccountTab({
   state,
+  update,
   openSignIn,
   signOut
 }: {
   state: ViewState
+  update: Update
   openSignIn: () => void
   signOut: () => void
 }) {
-  const { t } = useStrings()
+  const { t, f } = useStrings()
   const { phone, locale } = state
   const title = accountText(locale, 'title')
 
@@ -146,6 +149,26 @@ export default function AccountTab({
             <span className={`phone-dot ${phone.status}`} aria-hidden />
           </Row>
           <Row title={t('PhoneDeviceName')} hint={phone.name} />
+          <Row
+            title={t('AccountSync')}
+            hint={
+              state.splitSyncedAt
+                ? f(
+                    'AccountSyncedAt',
+                    new Intl.DateTimeFormat(locale, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short'
+                    }).format(new Date(state.splitSyncedAt))
+                  )
+                : t('AccountSyncHint')
+            }
+          >
+            <Switch
+              checked={Boolean(state.settings.accountSync)}
+              label={t('AccountSync')}
+              onChange={(accountSync) => update((settings) => ({ ...settings, accountSync }))}
+            />
+          </Row>
         </Card>
       </Section>
     </main>

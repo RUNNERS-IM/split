@@ -27,6 +27,7 @@ import {
   Tray,
   webContents
 } from 'electron'
+import { shareLayout, type SplitAccountSettings } from '../core/accountSync.ts'
 import { ALL, type Action, cycleStep } from '../core/actions.ts'
 import {
   Engine,
@@ -47,6 +48,7 @@ import type {
   SheetPayload,
   ViewState
 } from '../shared/types'
+import { accountKey, createSplitAccountSync } from './accountSync.ts'
 import { appPath, removeLoginItem, reopenApp, runningPids } from './apps.ts'
 import { displayChangeLabel, recordSoon, startDisplayWatcher } from './displays.ts'
 import {
@@ -58,6 +60,8 @@ import {
   layoutRestoringForDisplays,
   layouts,
   onLayoutsChanged,
+  parseAccountLayouts,
+  replaceAccountLayouts,
   restoreLayout,
   startLayoutTriggers,
   setupLayouts,
@@ -67,6 +71,8 @@ import {
 import {
   announceState,
   phoneView,
+  publishSplitDevice,
+  splitAccountRequest,
   resetPassword,
   sendCode,
   setNickname,
@@ -95,6 +101,9 @@ import type { HabitAnswer } from '../shared/types'
 import {
   clearWindowHabits,
   forgetHabitObservations,
+  localLearnedPlaces,
+  removeSyncedPlaces,
+  setSyncedPlaces,
   noteHabitAppChanges,
   observeWindowHabits
 } from './windowHabits.ts'
@@ -266,6 +275,7 @@ function toSnapshot(raw: NativeSnapshot): Snapshot {
 // State
 
 let settings: Settings
+let accountSync: ReturnType<typeof createSplitAccountSync> | undefined
 let engine: Engine
 let tray: Tray | null = null
 let trayTimer: NodeJS.Timeout | null = null
@@ -322,7 +332,11 @@ function viewState(): ViewState {
     }
   }
   return {
-    settings: { ...settings, launchAtLogin: loginItemEnabled() },
+    settings: {
+      ...settings,
+      accountSync: Boolean(splitSyncAccount()),
+      launchAtLogin: loginItemEnabled()
+    },
     defaults,
     sections: SECTIONS,
     trusted,
@@ -334,6 +348,7 @@ function viewState(): ViewState {
     platform: textPlatform(),
     store: STORE,
     habitProUnlocked: proUnlocked(),
+    splitSyncedAt: accountSync?.syncedAt() || null,
     spaces: MAC && !STORE ? spacesSettings() : null,
     strings: strings(),
     locale: currentLanguage(),
@@ -1046,6 +1061,9 @@ function applyLoginDefault(): void {
 function changeSettings(next: Settings): ViewState {
   const previous = settings
   settings = sanitize(next)
+  const email = phoneView().email
+  settings.accountSync = Boolean(settings.accountSync && email)
+  settings.accountSyncOwner = settings.accountSync && email ? accountKey(email) : undefined
   if (!proUnlocked()) {
     settings.aiAutoMode = false
   }
@@ -1069,6 +1087,8 @@ function changeSettings(next: Settings): ViewState {
   if (previous.showTrayIcon !== settings.showTrayIcon) {
     updateTray()
   }
+  accountSync?.update()
+  accountSync?.schedule()
   const state = viewState()
   pushState()
   return state
@@ -1079,6 +1099,7 @@ function registerIpc(): void {
     if (event.sender === settingsWindow?.webContents) {
       hideHabitPrompt()
       clearWindowHabits()
+      accountSync?.clearPlaces()
     }
   })
   ipcMain.handle('state:get', () => viewState())
@@ -1086,6 +1107,7 @@ function registerIpc(): void {
   ipcMain.handle('shortcuts:restore', () => {
     settings = { ...settings, shortcuts: {} }
     saveSettings(settings)
+    accountSync?.schedule()
     syncShortcuts()
     pushState()
     return viewState()
@@ -1490,8 +1512,20 @@ function start(): void {
     dock = null
     hideFeedback()
   })
-  setupPhone({ state: phoneState, run: phoneCommand, changed: pushState })
-  onLayoutsChanged(announceState)
+  if (!testShots) {
+    accountSync = setupSplitAccountSync()
+  }
+  const phoneChanged = () => {
+    accountSync?.update()
+    accountSync?.schedule()
+    pushState()
+  }
+  setupPhone({ state: phoneState, run: phoneCommand, changed: phoneChanged })
+  phoneChanged()
+  onLayoutsChanged(() => {
+    announceState()
+    accountSync?.schedule()
+  })
   screen.on('display-added', announceState)
   screen.on('display-removed', announceState)
   if (testShots) {
@@ -1499,8 +1533,112 @@ function start(): void {
   }
 }
 
+function readSplitSettings(): SplitAccountSettings {
+  return {
+    layouts: layouts().map(shareLayout),
+    shortcuts: Object.fromEntries(ALL.map((action) => [action, shortcutText(settings, action)]))
+  }
+}
+
+function parseSplitSettings(data: unknown): SplitAccountSettings {
+  const raw = data && typeof data === 'object' ? (data as Partial<SplitAccountSettings>) : {}
+  const shortcuts = raw.shortcuts && typeof raw.shortcuts === 'object' ? raw.shortcuts : {}
+  return { layouts: parseAccountLayouts(raw.layouts), shortcuts: sanitize({ shortcuts }).shortcuts }
+}
+
+function splitDeviceState() {
+  const shot = native.snapshot(trusted)
+  const labels = new Map(currentDisplays().map(({ id, name }) => [id, name]))
+  const monitors = shot.screens.map(({ id, frame }) => ({
+    id,
+    width: frame.width,
+    height: frame.height,
+    name: labels.get(id) ?? id
+  }))
+  const windows = [...shot.windows]
+    .sort((a, b) => a.id - b.id)
+    .flatMap((window) => {
+      const rect = Rect.from(window.rect)
+      const display = shot.screens.find(({ frame }) =>
+        Rect.from(frame).containsPoint(rect.midX(), rect.midY())
+      )
+      if (!window.bundle || !display || display.frame.width <= 0 || display.frame.height <= 0) {
+        return []
+      }
+      const { frame } = display
+      return [
+        {
+          appId: window.bundle,
+          displayId: display.id,
+          rect: {
+            x: (rect.x - frame.x) / frame.width,
+            y: (rect.y - frame.y) / frame.height,
+            width: rect.width / frame.width,
+            height: rect.height / frame.height
+          }
+        }
+      ]
+    })
+  return { monitors, windows }
+}
+
+function splitSyncAccount() {
+  const email = phoneView().email
+  return settings.accountSync && email && accountKey(email) === settings.accountSyncOwner
+    ? email
+    : null
+}
+
+function setupSplitAccountSync() {
+  let previous = ''
+  let publishedAt = 0
+  let publishingFor: string | null = null
+  return createSplitAccountSync({
+    account: splitSyncAccount,
+    pro: proUnlocked,
+    readLocal: readSplitSettings,
+    readRemote: parseSplitSettings,
+    apply: (incoming) => {
+      replaceAccountLayouts(incoming.layouts)
+      const shortcuts = sanitize({ shortcuts: incoming.shortcuts }).shortcuts
+      for (const action of ALL) {
+        if (shortcuts[action] === defaultShortcut(action, textPlatform())) {
+          delete shortcuts[action]
+        }
+      }
+      if (JSON.stringify(settings.shortcuts) !== JSON.stringify(shortcuts)) {
+        settings = { ...settings, shortcuts }
+        saveSettings(settings)
+        syncShortcuts()
+      }
+    },
+    localPlaces: () => (settings.aiAutoMode ? localLearnedPlaces() : []),
+    cloudPlaces: setSyncedPlaces,
+    removePlaces: removeSyncedPlaces,
+    request: splitAccountRequest,
+    publishDevice: () => {
+      const email = phoneView().email
+      if (email !== publishingFor) {
+        publishingFor = email
+        previous = ''
+        publishedAt = 0
+      }
+      if (!email || Date.now() - publishedAt < 60_000) {
+        return
+      }
+      const data = splitDeviceState()
+      const fingerprint = JSON.stringify(data)
+      if (fingerprint !== previous && publishSplitDevice(data)) {
+        previous = fingerprint
+        publishedAt = Date.now()
+      }
+    },
+    changed: pushState
+  })
+}
+
 /** What the phone app shows for this computer; also the answer to layouts.list. */
-function phoneState(): unknown {
+function phoneState(): Record<string, unknown> {
   return {
     displays: currentDisplays(),
     shapes: [...SHAPES],
