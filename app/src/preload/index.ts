@@ -31,6 +31,8 @@ const api: SplitApi = {
   previewFeedback: () => ipcRenderer.invoke('feedback:preview'),
   openLink: (kind) => ipcRenderer.invoke('link:open', kind),
   requestTrust: () => ipcRenderer.invoke('trust:request'),
+  clearWindowHabits: () => ipcRenderer.invoke('habit:clear'),
+  answerWindowHabit: (id, answer) => ipcRenderer.invoke('habit:answer', id, answer),
   checkForUpdates: () => ipcRenderer.invoke('update:check'),
   onSettingsTab: (listener) => {
     const handler = (_event: IpcRendererEvent, tab: SettingsTab, signIn: boolean) =>

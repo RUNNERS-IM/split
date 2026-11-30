@@ -204,6 +204,37 @@ function Overlay() {
     return null
   }
   const { message, key } = shown
+  if (message.habit) {
+    const { id, move, always, never, rtl } = message.habit
+    return (
+      <section className="habit-prompt" dir={rtl ? 'rtl' : 'ltr'} aria-label={message.title}>
+        <div>{message.title}</div>
+        <div className="habit-actions">
+          <button
+            type="button"
+            className="rw-button default"
+            onClick={() => void window.split.answerWindowHabit(id, 'move')}
+          >
+            {move}
+          </button>
+          <button
+            type="button"
+            className="rw-button"
+            onClick={() => void window.split.answerWindowHabit(id, 'always')}
+          >
+            {always}
+          </button>
+          <button
+            type="button"
+            className="rw-button"
+            onClick={() => void window.split.answerWindowHabit(id, 'never')}
+          >
+            {never}
+          </button>
+        </div>
+      </section>
+    )
+  }
   if (message.kind === 'preview') {
     // One element for the whole hover, so moving between menu rows slides the outline.
     return <Preview payload={message} />

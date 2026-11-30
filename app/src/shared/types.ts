@@ -23,6 +23,7 @@ export type Settings = {
   /** Holding ⌥⌘ for a second shows the shortcut list. */
   shortcutSheet: boolean
   rearrangeOnDisplayChange: boolean
+  aiAutoMode?: boolean
   feedback: FeedbackSettings
   /** Action name → shortcut such as "alt+super+left"; a missing action uses the default, null means cleared. */
   shortcuts: Record<string, string | null>
@@ -54,6 +55,7 @@ export type ViewState = {
   platform: 'darwin' | 'win32' | 'linux'
   /** The App Store build has no update check. */
   store: boolean
+  habitProUnlocked?: boolean
   /**
    * macOS desktop settings that make desktops pile up or change order when monitors come and go:
    * "Automatically rearrange Spaces" (reorders) and "Displays have separate Spaces" (separate).
@@ -80,7 +82,10 @@ export type LinkKind = 'website' | 'help' | 'issues' | 'accessibility' | 'spaces
 export type SettingsTab = 'shortcuts' | 'effects' | 'general' | 'account' | 'about'
 
 /** Everything one move label or highlight needs. Rects are in the overlay window's own coordinates. */
+export type HabitAnswer = 'move' | 'always' | 'never'
+
 export type OverlayPayload = {
+  habit?: { id: number; move: string; always: string; never: string; rtl: boolean }
   /** "frame": highlight around moved windows; "label": text only; "preview": outline while hovering a menu row. */
   kind: 'frame' | 'label' | 'preview'
   rects: { x: number; y: number; width: number; height: number }[]
@@ -244,6 +249,8 @@ export type SplitApi = {
   onOverlay(listener: (payload: OverlayPayload | null) => void): () => void
   onSheet(listener: (payload: SheetPayload) => void): () => void
   /** Looks for a new version now and tells the result, like the update window does. */
+  clearWindowHabits(): Promise<void>
+  answerWindowHabit(id: number, answer: HabitAnswer): Promise<void>
   checkForUpdates(): Promise<void>
   /** The main process asks the settings window to show a tab, and the sign-in sheet over it. */
   onSettingsTab(listener: (tab: SettingsTab, signIn: boolean) => void): () => void

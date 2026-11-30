@@ -4,7 +4,7 @@
 // - the update window (runners-app-kit's RunnersUpdate).
 // The pages live in src/renderer/{overlay,sheet,update}; this file only places, shows and hides them.
 import { app, BrowserWindow, ipcMain, screen, type Display } from 'electron'
-import type { OverlayPayload, SheetPayload, UpdatePageText } from '../shared/types'
+import type { HabitAnswer, OverlayPayload, SheetPayload, UpdatePageText } from '../shared/types'
 import { durationMs, overlayLifetime, type OverlayMessage } from '../renderer/overlay/metrics'
 import { currentLanguage, rightToLeft, t } from './i18n.ts'
 import { createUpdateWindow } from './runners/update-window.ts'
@@ -31,6 +31,42 @@ let overlayLoaded: Promise<void> = Promise.resolve()
 let overlayHideTimer: ReturnType<typeof setTimeout> | null = null
 /** Bumped on every show or hide, so a late timer or load never undoes a newer request. */
 let overlayGeneration = 0
+
+let nextHabitId = 0
+let habitAnswer: { id: number; answer: (value: HabitAnswer) => void } | undefined
+
+export function showHabitPrompt(request: FeedbackRequest, answer: (value: HabitAnswer) => void) {
+  const id = ++nextHabitId
+  showFeedback({
+    ...request,
+    habit: {
+      id,
+      move: t('HabitMove'),
+      always: t('HabitAlways'),
+      never: t('HabitNever'),
+      rtl: rightToLeft()
+    }
+  })
+  habitAnswer = { id, answer }
+}
+
+ipcMain.handle('habit:answer', (event, id: number, value: HabitAnswer) => {
+  if (
+    event.sender === overlayWindow?.webContents &&
+    habitAnswer?.id === id &&
+    (value === 'move' || value === 'always' || value === 'never')
+  ) {
+    const { answer } = habitAnswer
+    hideFeedback()
+    answer(value)
+  }
+})
+
+export function hideHabitPrompt() {
+  if (habitAnswer) {
+    hideFeedback()
+  }
+}
 
 let sheetWindow: BrowserWindow | null = null
 let sheetLoaded: Promise<void> = Promise.resolve()
@@ -186,7 +222,7 @@ function clearOverlayTimer(): void {
  * The window hides itself once the fade-out is over.
  */
 export function showFeedback(request: FeedbackRequest): void {
-  if (request.kind !== 'preview' && request.feedback.style === 'off') {
+  if (!request.habit && request.kind !== 'preview' && request.feedback.style === 'off') {
     return
   }
   if (request.kind === 'preview' && request.rects.length === 0) {
@@ -196,7 +232,17 @@ export function showFeedback(request: FeedbackRequest): void {
   const window = ensureOverlayWindow()
   const rects = request.rects.map(toDip)
   const display = displayFor(rects)
-  const bounds = display.bounds
+  const area = display.workArea
+  const width = Math.min(460, area.width)
+  const bounds = request.habit
+    ? {
+        x: Math.round(area.x + (area.width - width) / 2),
+        y: area.y + Math.max(0, area.height - 180),
+        width,
+        height: Math.min(128, area.height)
+      }
+    : display.bounds
+  habitAnswer = undefined
   const message: OverlayMessage = {
     ...request,
     duration: request.duration > 0 ? request.duration : durationMs(request.feedback.duration),
@@ -219,6 +265,7 @@ export function showFeedback(request: FeedbackRequest): void {
     ) {
       window.setBounds(bounds)
     }
+    window.setIgnoreMouseEvents(!message.habit)
     window.webContents.send('overlay:show', message)
     if (!window.isVisible()) {
       window.showInactive()
@@ -226,11 +273,12 @@ export function showFeedback(request: FeedbackRequest): void {
     // Some window managers drop the level while the window is hidden.
     window.setAlwaysOnTop(true, 'screen-saver')
 
-    const lifetime = overlayLifetime(message)
+    const lifetime = message.habit ? 20_000 : overlayLifetime(message)
     if (lifetime !== null) {
       overlayHideTimer = setTimeout(() => {
         overlayHideTimer = null
         if (generation === overlayGeneration && !window.isDestroyed()) {
+          habitAnswer = undefined
           window.hide()
         }
       }, lifetime + 50)
@@ -240,6 +288,7 @@ export function showFeedback(request: FeedbackRequest): void {
 
 /** Removes whatever the overlay shows right away (a preview when the menu closes, for example). */
 export function hideFeedback(): void {
+  habitAnswer = undefined
   overlayGeneration++
   clearOverlayTimer()
   const window = overlayWindow

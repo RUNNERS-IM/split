@@ -80,15 +80,19 @@ import {
   createOverlay,
   fromDip,
   hideFeedback,
+  hideHabitPrompt,
   hideSheet,
   showFeedback,
+  showHabitPrompt,
   showSheet
 } from './overlay.ts'
 import { bindings, loadSettings, sanitize, saveSettings, shortcutText } from './settings.ts'
 import { checkForUpdatesNow, startUpdater } from './updater.ts'
 import { keepHidden, prepareTestShots, readTestShots } from './runners/test-shots.ts'
 import { runSplitTestShots } from './testShots.ts'
-import { proSublabel } from './pro.ts'
+import type { HabitAnswer } from '../shared/types'
+import { clearWindowHabits, forgetHabitObservations, observeWindowHabits } from './windowHabits.ts'
+import { proSublabel, proUnlocked } from './pro.ts'
 import { preparePanel, setupTrayPanel, showPanelAtPointer, togglePanelUnder } from './trayPanel.ts'
 
 const WEBSITE_URL = 'https://runners.im/tools/split'
@@ -167,6 +171,7 @@ type Native = {
   snapshot(withWindows: boolean): NativeSnapshot
   apply(moves: { id: number; rect: NativeRect }[]): void
   isTrusted(prompt: boolean): boolean
+  runningApps?(): { id: string; name: string }[]
   frontmostApp(): { id: string; name: string } | null
   watch(callback: (event: NativeEvent) => void): void
 }
@@ -232,7 +237,12 @@ function withDockFix(raw: Native): Native {
 const native = withDockFix(loadNative())
 
 function toSnapshot(raw: NativeSnapshot): Snapshot {
-  const window = (w: NativeWindow) => ({ id: w.id, rect: Rect.from(w.rect), app: w.app })
+  const window = (w: NativeWindow) => ({
+    id: w.id,
+    rect: Rect.from(w.rect),
+    app: w.app,
+    bundle: w.bundle
+  })
   return {
     active: raw.active ? window(raw.active) : null,
     // Why: macOS gives window and screen positions in points already, so the gap needs no scaling there.
@@ -317,6 +327,7 @@ function viewState(): ViewState {
     version: displayVersion(),
     platform: textPlatform(),
     store: STORE,
+    habitProUnlocked: proUnlocked(),
     spaces: MAC && !STORE ? spacesSettings() : null,
     strings: strings(),
     locale: currentLanguage(),
@@ -1005,6 +1016,7 @@ function applyLoginDefault(): void {
     shouldTurnOnAtLogin({
       applied,
       store: STORE,
+      habitProUnlocked: proUnlocked(),
       wanted: settings.launchAtLogin,
       on: loginItemEnabled()
     })
@@ -1029,6 +1041,13 @@ function applyLoginDefault(): void {
 function changeSettings(next: Settings): ViewState {
   const previous = settings
   settings = sanitize(next)
+  if (!proUnlocked()) {
+    settings.aiAutoMode = false
+  }
+  if (!settings.aiAutoMode && previous.aiAutoMode) {
+    forgetHabitObservations()
+    hideHabitPrompt()
+  }
   saveSettings(settings)
   if (
     JSON.stringify(previous.shortcuts) !== JSON.stringify(settings.shortcuts) ||
@@ -1051,6 +1070,12 @@ function changeSettings(next: Settings): ViewState {
 }
 
 function registerIpc(): void {
+  ipcMain.handle('habit:clear', (event) => {
+    if (event.sender === settingsWindow?.webContents) {
+      hideHabitPrompt()
+      clearWindowHabits()
+    }
+  })
   ipcMain.handle('state:get', () => viewState())
   ipcMain.handle('settings:save', (_event, next: Settings) => changeSettings(next))
   ipcMain.handle('shortcuts:restore', () => {
@@ -1328,16 +1353,56 @@ function start(): void {
     canOpenApps: process.platform === 'darwin' && !STORE
   })
   startLayoutTriggers()
-  startDisplayWatcher({
-    settings: () => settings,
-    snapshot: () => {
-      const raw = native.snapshot(true)
-      const snapshot = toSnapshot(raw)
-      return {
-        ...snapshot,
-        screens: snapshot.screens.map((s, i) => ({ ...s, id: raw.screens[i].id }))
+  const displaySnapshot = () => {
+    const raw = native.snapshot(true)
+    const shot = toSnapshot(raw)
+    return {
+      ...shot,
+      screens: shot.screens.map((display, i) => ({ ...display, id: raw.screens[i].id }))
+    }
+  }
+  const applyMoves = (moves: Move[]) => native.apply(moves)
+  const habitOptions = {
+    enabled: () => Boolean(settings.aiAutoMode && trusted && proUnlocked()),
+    snapshot: displaySnapshot,
+    arrange: (moves: Move[], previous: Move[]) => {
+      try {
+        applyMoves(moves)
+        engine.rememberArrangement(previous)
+        showFeedback({
+          ...overlayBase(),
+          kind: 'label',
+          rects: [],
+          title: t('HabitMoved'),
+          shortcut: '',
+          tip: t('DisplayUndoTip', shortcutLabel('UndoLastMove'))
+        })
+      } catch (error) {
+        console.error('split: window habits:', error)
       }
     },
+    suggest: (name: string, answer: (choice: HabitAnswer) => void) => {
+      showHabitPrompt(
+        {
+          ...overlayBase(),
+          kind: 'label',
+          rects: [],
+          title: t('HabitSuggest', name),
+          shortcut: '',
+          tip: ''
+        },
+        answer
+      )
+    },
+    runningApps: native.runningApps
+      ? () => new Set(native.runningApps?.().map(({ id }) => id))
+      : undefined
+  }
+  startDisplayWatcher({
+    settings: () => settings,
+    snapshot: displaySnapshot,
+    habitsEnabled: habitOptions.enabled,
+    observeHabits: (shot, excluded) => observeWindowHabits(habitOptions, shot, excluded),
     displayIds: () => native.snapshot(false).screens.map((s) => s.id),
     apply: (moves) =>
       native.apply(
@@ -1350,7 +1415,12 @@ function start(): void {
     // A layout saved for exactly these monitors wins over rearranging by area.
     restoreSavedLayout: (ids) => {
       const layout = layoutRestoringForDisplays(ids)
-      return layout ? restoreLayout(layout) : null
+      if (!layout) {
+        return null
+      }
+      const previous: Move[] = []
+      const count = restoreLayout(layout, previous)
+      return { count, ids: previous.map(({ id }) => id) }
     },
     onArranged: showDisplayNotice
   })

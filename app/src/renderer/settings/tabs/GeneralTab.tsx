@@ -84,6 +84,19 @@ export default function GeneralTab({ state, update }: { state: ViewState; update
               }
             />
           </Row>
+          <Row title={t('HabitMode') + ' · Pro'} hint={t('HabitHint')} textWidth={TEXT_WIDTH}>
+            <Switch
+              label={t('HabitMode')}
+              checked={Boolean(settings.aiAutoMode && state.habitProUnlocked)}
+              disabled={!state.habitProUnlocked}
+              onChange={(aiAutoMode) => update((s) => ({ ...s, aiAutoMode }))}
+            />
+          </Row>
+          <Row title={t('HabitClear')} textWidth={TEXT_WIDTH}>
+            <Button small onClick={() => void window.split.clearWindowHabits()}>
+              {t('HabitClear')}
+            </Button>
+          </Row>
           <Row
             title={t('ShortcutSheetHold')}
             hint={t('ShortcutSheetHoldHint')}

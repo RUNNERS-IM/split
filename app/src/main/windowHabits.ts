@@ -1,0 +1,177 @@
+import { app } from 'electron'
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { Rect } from '../core/geometry.ts'
+import type { DisplaySnapshot } from './displays.ts'
+import {
+  absolutePlace,
+  habitKey,
+  learnedPlace,
+  recordHabit,
+  relativePlace,
+  type Habits
+} from '../core/windowHabits.ts'
+import type { HabitAnswer } from '../shared/types'
+import type { Move } from '../core/engine.ts'
+
+type Candidate = {
+  id: number
+  bundle: string
+  name: string
+  before: Rect
+  target: Rect
+  key: string
+}
+type Options = {
+  snapshot: () => DisplaySnapshot
+  enabled: () => boolean
+  arrange: (moves: Move[], previous: Move[]) => void
+  suggest: (name: string, answer: (choice: HabitAnswer) => void) => void
+  runningApps?: () => ReadonlySet<string>
+}
+
+function file() {
+  return join(app.getPath('userData'), 'WindowHabits.json')
+}
+
+let habits: Habits | undefined
+let seen: ReadonlySet<string> | undefined
+let awaiting = new Set<string>()
+let generation = 0
+
+function table(): Habits {
+  if (!habits) {
+    try {
+      const data: unknown = JSON.parse(readFileSync(file(), 'utf8'))
+      habits = data && typeof data === 'object' && !Array.isArray(data) ? (data as Habits) : {}
+    } catch {
+      habits = {}
+    }
+  }
+  return habits
+}
+
+function save() {
+  try {
+    writeFileSync(`${file()  }.tmp`, JSON.stringify(table()), { mode: 0o600 })
+    renameSync(`${file()  }.tmp`, file())
+  } catch (error) {
+    console.error('split: window habits:', error)
+  }
+}
+
+export function forgetHabitObservations() {
+  generation += 1
+  seen = undefined
+  awaiting.clear()
+}
+
+export function clearWindowHabits() {
+  forgetHabitObservations()
+  habits = {}
+  save()
+}
+
+function dayKey(date: Date): string {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].join('-')
+}
+
+export function observeWindowHabits(
+  options: Options,
+  shot: DisplaySnapshot,
+  excluded?: ReadonlySet<number>
+) {
+  if (!options.enabled()) {
+    forgetHabitObservations()
+    return
+  }
+
+  const bundles = new Set(shot.windows.map((window) => window.bundle).filter(Boolean))
+  const running = options.runningApps?.() ?? bundles
+  const previous = seen
+  seen = running
+  for (const bundle of awaiting) {
+    if (!running.has(bundle)) {awaiting.delete(bundle)}
+  }
+  for (const bundle of running) {
+    if (previous && !previous.has(bundle)) {awaiting.add(bundle)}
+  }
+
+  const ids = shot.screens.map((screen) => screen.id)
+  const day = dayKey(new Date())
+  const observed = new Set<string>()
+  const automatic: Candidate[] = []
+  let prompt: Candidate | undefined
+  let dirty = false
+
+  for (const window of shot.windows) {
+    const { id, bundle, app: name, rect } = window
+    if (!bundle || observed.has(bundle) || excluded?.has(id)) {continue}
+    observed.add(bundle)
+    const screen = shot.screens.find(({ frame }) => frame.containsPoint(rect.midX(), rect.midY()))
+    if (!screen || screen.workArea.width <= 0 || screen.workArea.height <= 0) {continue}
+    const key = habitKey(ids, bundle)
+    const habit = table()[key]
+    if (excluded || awaiting.has(bundle)) {
+      awaiting.delete(bundle)
+      const place = learnedPlace(habit)
+      const monitor = shot.screens.find(({ id }) => id === place?.display)
+      if (!place || !monitor) {continue}
+      const target = absolutePlace(place, monitor.workArea)
+      if (
+        target.equals(rect) ||
+        JSON.stringify(relativePlace(screen.id, screen.workArea, rect)) === JSON.stringify(place)
+      )
+        {continue}
+      const candidate = { id, bundle, name, before: rect, target, key }
+      if (habit.choice === 'always') {
+        automatic.push(candidate)
+      } else if (!prompt) {
+        prompt = candidate
+      }
+      continue
+    }
+    if (habit?.choice !== 'never') {
+      dirty =
+        recordHabit(table(), key, relativePlace(screen.id, screen.workArea, rect), day) || dirty
+    }
+  }
+  if (dirty) {save()}
+  if (automatic.length) {
+    options.arrange(
+      automatic.map(({ id, target }) => ({ id, rect: target })),
+      automatic.map(({ id, before }) => ({ id, rect: before }))
+    )
+  }
+  if (prompt) {
+    const candidate = prompt
+    const observedGeneration = generation
+    options.suggest(candidate.name, (choice) => {
+      if (!options.enabled() || generation !== observedGeneration) {return}
+      const habit = table()[candidate.key]
+      if (!habit) {return}
+      const latest = options.snapshot()
+      if (
+        habitKey(
+          latest.screens.map(({ id }) => id),
+          candidate.bundle
+        ) !== candidate.key
+      )
+        {return}
+      if (choice !== 'move') {
+        habit.choice = choice
+        save()
+      }
+      if (choice === 'never') {return}
+      const window = latest.windows.find(
+        ({ id, bundle }) => id === candidate.id && bundle === candidate.bundle
+      )
+      if (window?.rect.equals(candidate.before)) {
+        options.arrange(
+          [{ id: candidate.id, rect: candidate.target }],
+          [{ id: candidate.id, rect: candidate.before }]
+        )
+      }
+    })
+  }
+}
