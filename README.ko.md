@@ -5,7 +5,7 @@
 <p align="center"><b>단축키 한 번으로 창을 반반으로.</b><br>창을 반 · 1/3 · 모서리 · 다음 모니터로 단축키 하나에 옮기고, 9개까지 한 번에 나눠 놓습니다.</p>
 <p align="center">
   <a href="https://runners.im/split"><b>맥용 받기</b></a> ·
-  <a href="https://github.com/RUNNERS-IM/split/releases/latest">Windows · Linux</a> ·
+  <a href="https://runners.im/split">Windows · Linux</a> ·
   <a href="README.md">English</a>
 </p>
 <p align="center"><sub>무료 · macOS 13 이상 · Apple 실리콘 · 인텔 · Windows · Linux · 20개 언어</sub></p>
@@ -40,9 +40,9 @@ brew tap runners-im/tap && brew trust runners-im/tap
 brew install --cask split
 ```
 
-또는 [Releases](https://github.com/RUNNERS-IM/split/releases/latest) 에서 `Split-<버전>.dmg` 를 받아 열고 Split 을 응용 프로그램 폴더로 끌어 놓습니다. 서명 · 공증된 앱이라 경고 없이 열립니다. Windows(`-windows-x64-setup.exe`) · Linux(`.AppImage` · `.deb`) 판도 같은 곳에 있습니다.
+또는 [Split](https://runners.im/split) 에서 `Split-<버전>.dmg` 를 받아 열고 Split 을 응용 프로그램 폴더로 끌어 놓습니다. 서명 · 공증된 앱이라 경고 없이 열립니다. Windows(`-windows-x64-setup.exe`) · Linux(`.AppImage` · `.deb`) 판도 같은 곳에 있습니다.
 
-처음 켜면 **시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용** 이 열립니다. Split 옆 스위치를 켜면 됩니다. 이 권한이 없으면 다른 앱의 창을 움직일 수 없습니다. Windows · Linux 는 이 단계가 없습니다. Split 은 하루 한 번 GitHub 에서 새 버전을 확인하고, 설치하기 전에 물어봅니다.
+처음 켜면 **시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용** 이 열립니다. Split 옆 스위치를 켜면 됩니다. 이 권한이 없으면 다른 앱의 창을 움직일 수 없습니다. Windows · Linux 는 이 단계가 없습니다. Split 은 하루 한 번 download.runners.im 에서 새 버전을 확인하고, 설치하기 전에 물어봅니다.
 
 ## 기본 단축키
 

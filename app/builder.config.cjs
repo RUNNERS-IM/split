@@ -1,6 +1,7 @@
 // electron-builder settings for Split, in the same shape as the other RUNNERS apps (Prompt's
 // config/electron-builder.config.cjs). Release builds set SPLIT_RELEASE=1 so signing and
 // notarization are required; local builds stay unsigned-friendly.
+const updateUrl = 'https://download.runners.im/split/'
 const isRelease = process.env.SPLIT_RELEASE === '1'
 // File names use the release tag. Before 2026-11-05 the in-app version of a same-day release was 2.6.1031+2, and a
 // "+" in a GitHub release file name is not kept as is; now the tag and the in-app version are the same (2.6.110502).
@@ -157,9 +158,6 @@ module.exports = {
   forceCodeSigning: isRelease,
   dmg: { artifactName: `Split-${tag}.\${ext}` },
   // Read by electron-updater inside the app (app-update.yml). CI uploads the files itself (--publish never).
-  publish: {
-    provider: 'github',
-    owner: 'RUNNERS-IM',
-    repo: 'split'
-  }
+  releaseInfo: { releaseNotesFile: require('node:path').resolve(__dirname, '../RELEASE_NOTES.md') },
+  publish: { provider: 'generic', url: updateUrl }
 }

@@ -5,7 +5,7 @@
 <p align="center"><b>One shortcut, half the screen.</b><br>Move windows to halves, thirds, corners or the next display with one shortcut, and arrange up to nine at once.</p>
 <p align="center">
   <a href="https://runners.im/en/split"><b>Download for Mac</b></a> ·
-  <a href="https://github.com/RUNNERS-IM/split/releases/latest">Windows · Linux</a> ·
+  <a href="https://runners.im/split">Windows · Linux</a> ·
   <a href="README.ko.md">한국어</a>
 </p>
 <p align="center"><sub>Free · macOS 13 or later · Apple silicon · Intel · Windows · Linux · 20 languages</sub></p>
@@ -40,9 +40,9 @@ brew tap runners-im/tap && brew trust runners-im/tap
 brew install --cask split
 ```
 
-Or download `Split-<version>.dmg` from [Releases](https://github.com/RUNNERS-IM/split/releases/latest), open it and drag Split to Applications. It is signed and notarized, so it opens without a warning. Windows (`-windows-x64-setup.exe`) and Linux (`.AppImage`, `.deb`) builds are on the same page.
+Or download `Split-<version>.dmg` from [Split](https://runners.im/split), open it and drag Split to Applications. It is signed and notarized, so it opens without a warning. Windows (`-windows-x64-setup.exe`) and Linux (`.AppImage`, `.deb`) builds are on the same page.
 
-On first launch Split opens **System Settings → Privacy & Security → Accessibility**. Turn on the switch next to Split; it cannot move other apps' windows without this. Windows and Linux skip this step. Split checks GitHub for a new version once a day and asks before installing it.
+On first launch Split opens **System Settings → Privacy & Security → Accessibility**. Turn on the switch next to Split; it cannot move other apps' windows without this. Windows and Linux skip this step. Split checks download.runners.im for a new version once a day and asks before installing it.
 
 ## Default shortcuts
 

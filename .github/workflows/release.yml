@@ -27,6 +27,10 @@ on:
         description: "버전을 올리고 배포하기 (끄면 시험 실행)"
         type: boolean
         default: false
+      upload_downloads:
+        description: '설치 파일과 목록을 download.runners.im에 올리기'
+        type: boolean
+        default: true
       skip_github_mac:
         description: "GitHub Mac 작업을 건너뛰어 맥 스튜디오 대체 경로를 시험하기"
         type: boolean
@@ -47,7 +51,7 @@ jobs:
   version:
     # 버전 올림 커밋이 다시 이 워크플로를 부르지 않게 막는다
     if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, studio]
     outputs:
       version: ${{ steps.bump.outputs.version || steps.current.outputs.version }}
       sha: ${{ steps.bump.outputs.sha || github.sha }}
@@ -149,8 +153,12 @@ jobs:
       !cancelled() && needs.version.result == 'success' && needs.build.result == 'success' &&
       (needs.build-mac.result == 'success' || needs.build-mac-studio.result == 'success') &&
       (github.event_name == 'push' || inputs.publish)
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, studio]
+    permissions:
+      contents: write
+      id-token: write
     env:
+      DOWNLOAD_CF_ID: ${{ vars.DOWNLOAD_CF_ID }}
       VERSION: ${{ needs.version.outputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -166,10 +174,24 @@ jobs:
         with:
           ref: ${{ needs.version.outputs.sha }}
           path: repo
-          sparse-checkout: RELEASE_NOTES.md
+          sparse-checkout: |
+            RELEASE_NOTES.md
+            scripts/publish-downloads.rb
           sparse-checkout-cone-mode: false
 
-      - name: Publish the GitHub release
+      - name: 다운로드 출시 역할 받기
+        if: github.event_name == 'push' || inputs.upload_downloads
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::844295612372:role/github-actions-app-release-split
+          aws-region: ap-northeast-2
+          retry-max-attempts: 3
+
+      - name: 판별 파일 확인 후 업데이트 목록 올리기
+        if: github.event_name == 'push' || inputs.upload_downloads
+        run: /usr/bin/ruby repo/scripts/publish-downloads.rb split "$VERSION" files
+
+      - name: 기존 GitHub 출시 파일 준비
         run: |
           set -euo pipefail
           {
@@ -177,6 +199,10 @@ jobs:
             printf '\n## Downloads\n\nmacOS (Apple silicon, Intel), Windows, Linux (X11). The Windows installer is not code signed yet, so Windows shows a SmartScreen warning the first time.\n'
           } > body.md
           ls -la files
+
+      - name: 기존 GitHub 출시 올리기
+        run: |
+          set -euo pipefail
           gh release create "v$VERSION" files/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "${{ needs.version.outputs.sha }}" \

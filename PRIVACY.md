@@ -33,7 +33,7 @@ Before the report leaves your computer, Split replaces email addresses, sign-in 
 
 ## Updates
 
-The version downloaded from GitHub, runners.im or Homebrew checks GitHub (github.com/RUNNERS-IM/split) for a new version once a day and downloads it from there. You can turn this off in settings. The Mac App Store version is updated by the App Store and does not check for updates itself.
+The version downloaded from GitHub, runners.im or Homebrew checks download.runners.im for a new version once a day and downloads it from there. You can turn this off in settings. The Mac App Store version is updated by the App Store and does not check for updates itself.
 
 ## Contact
 
@@ -76,7 +76,7 @@ Split 에 오류가 나면, Runners 가 버그를 찾아 고치는 데 쓰는 �
 
 ## 업데이트
 
-GitHub, runners.im, Homebrew 에서 받은 판은 하루 한 번 GitHub(github.com/RUNNERS-IM/split)에서 새 버전을 확인하고 그곳에서 내려받습니다. 설정에서 끌 수 있습니다. 맥 앱스토어 판은 앱스토어가 업데이트하며 스스로 새 버전을 확인하지 않습니다.
+GitHub, runners.im, Homebrew 에서 받은 판은 하루 한 번 download.runners.im에서 새 버전을 확인하고 그곳에서 내려받습니다. 설정에서 끌 수 있습니다. 맥 앱스토어 판은 앱스토어가 업데이트하며 스스로 새 버전을 확인하지 않습니다.
 
 ## 문의
 
