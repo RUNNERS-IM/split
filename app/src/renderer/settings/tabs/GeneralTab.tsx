@@ -47,10 +47,20 @@ function HabitPlacesRow() {
   useEffect(() => {
     let active = true
     void window.split.countWindowHabits().then(
-      (value) => { if (active) setCount(value) },
-      () => { if (active) setCount(null) }
+      (value) => {
+        if (active) {
+          setCount(value)
+        }
+      },
+      () => {
+        if (active) {
+          setCount(null)
+        }
+      }
     )
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [])
 
   async function clear() {

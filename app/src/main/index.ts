@@ -1077,11 +1077,15 @@ function changeSettings(next: Settings): ViewState {
 
 function registerIpc(): void {
   ipcMain.handle('habit:count', (event) => {
-    if (event.sender !== settingsWindow?.webContents) throw new Error('Settings window required')
+    if (event.sender !== settingsWindow?.webContents) {
+      throw new Error('Settings window required')
+    }
     return countWindowHabits()
   })
   ipcMain.handle('habit:clear', (event) => {
-    if (event.sender !== settingsWindow?.webContents || !clearWindowHabits()) return false
+    if (event.sender !== settingsWindow?.webContents || !clearWindowHabits()) {
+      return false
+    }
     hideHabitPrompt()
     return true
   })

@@ -46,7 +46,9 @@ function readHabitTable(): Habits {
   try {
     raw = readFileSync(file(), 'utf8')
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {}
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return {}
+    }
     throw error
   }
   const data: unknown = JSON.parse(raw)
@@ -91,7 +93,9 @@ export function forgetHabitObservations() {
 }
 
 export function clearWindowHabits(): boolean {
-  if (!save({})) return false
+  if (!save({})) {
+    return false
+  }
   forgetHabitObservations()
   habits = {}
   return true
