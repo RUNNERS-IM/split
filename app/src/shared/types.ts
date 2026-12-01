@@ -249,7 +249,8 @@ export type SplitApi = {
   onOverlay(listener: (payload: OverlayPayload | null) => void): () => void
   onSheet(listener: (payload: SheetPayload) => void): () => void
   /** Looks for a new version now and tells the result, like the update window does. */
-  clearWindowHabits(): Promise<void>
+  countWindowHabits(): Promise<number>
+  clearWindowHabits(): Promise<boolean>
   answerWindowHabit(id: number, answer: HabitAnswer): Promise<void>
   checkForUpdates(): Promise<void>
   /** The main process asks the settings window to show a tab, and the sign-in sheet over it. */

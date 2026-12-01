@@ -41,25 +41,44 @@ let awaiting = new Set<string>()
 let generation = 0
 const movedBySplit = new Map<number, { bundle?: string; rect: Rect }>()
 
-function table(): Habits {
-  if (!habits) {
-    try {
-      const data: unknown = JSON.parse(readFileSync(file(), 'utf8'))
-      habits = data && typeof data === 'object' && !Array.isArray(data) ? (data as Habits) : {}
-    } catch {
-      habits = {}
+function readHabitTable(): Habits {
+  let raw: string
+  try {
+    raw = readFileSync(file(), 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return {}
     }
+    throw error
   }
-  return habits
+  const data: unknown = JSON.parse(raw)
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('Invalid window habit table')
+  }
+  return data as Habits
 }
 
-function save() {
+function table(): Habits {
   try {
-    writeFileSync(`${file()}.tmp`, JSON.stringify(table()), { mode: 0o600 })
+    return (habits ??= readHabitTable())
+  } catch {
+    return (habits = {})
+  }
+}
+
+function save(next: Habits = table()): boolean {
+  try {
+    writeFileSync(`${file()}.tmp`, JSON.stringify(next), { mode: 0o600 })
     renameSync(`${file()}.tmp`, file())
+    return true
   } catch (error) {
     console.error('split: window habits:', error)
+    return false
   }
+}
+
+export function countWindowHabits(): number {
+  return Object.keys(readHabitTable()).length
 }
 
 export function noteHabitAppChanges(opened: readonly string[], closed: readonly string[]) {
@@ -73,10 +92,13 @@ export function forgetHabitObservations() {
   movedBySplit.clear()
 }
 
-export function clearWindowHabits() {
+export function clearWindowHabits(): boolean {
+  if (!save({})) {
+    return false
+  }
   forgetHabitObservations()
   habits = {}
-  save()
+  return true
 }
 
 function dayKey(date: Date): string {
