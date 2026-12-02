@@ -4,6 +4,7 @@
 // on screen → `Engine` (src/core) works out where windows go with the macOS JavaScript math →
 // the native module moves them → the overlay shows where they went.
 import './error-report-start.ts'
+import { createSplitToast } from './toastWindow'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -27,6 +28,10 @@ import {
   Tray,
   webContents
 } from 'electron'
+import {
+  MENU_ACCOUNT_TEXT,
+  type MenuAccountLocale
+} from '../renderer/runners-account/runners-menu-account-text'
 import { ALL, type Action, cycleStep } from '../core/actions.ts'
 import {
   Engine,
@@ -426,18 +431,28 @@ function perform(action: Action): void {
     return
   }
   const refusing = raw.refusingApp ?? (refusingApp === activeApp ? null : refusingApp)
+  const bundle = refusingBundle(raw, refusing)
   const alreadyRefusing = refusing !== null && refusing === refusingApp
-  setRefusingApp(refusing, refusingBundle(raw, refusing))
-  showOutcome(action, outcome, snapshot)
-  // Why: after "Later" on the reopen alert, a shortcut on that app only beeped, so it felt like
-  // Split sometimes does nothing. The first refusal already has the alert, so only later ones.
-  if (alreadyRefusing && outcome.feedback.kind === 'Failed' && !askingToReopen) {
-    showRefusedNotice(refusing)
+  const chromeRefused = refusing !== null && isChrome(bundle)
+  setRefusingApp(refusing, bundle)
+  if (chromeRefused && outcome.feedback.kind === 'Failed') {
+    if (alreadyRefusing) {
+      showChromeRefusedNotice(refusing, bundle)
+    }
+  } else {
+    showOutcome(action, outcome, snapshot)
+    if (alreadyRefusing && outcome.feedback.kind === 'Failed' && !askingToReopen) {
+      showRefusedNotice(refusing)
+    }
   }
   recordSoon()
 }
 
-/** "Chrome won't let Split move its windows" on the monitor under the pointer, as the shortcut is pressed. */
+function isChrome(bundle?: string): bundle is string {
+  return Boolean(bundle && /^com\.google\.Chrome(?:\.(beta|dev|canary))?$/i.test(bundle))
+}
+
+/** Other refusing apps keep their existing shortcut feedback. */
 function showRefusedNotice(name: string): void {
   const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
   showFeedback({
@@ -446,22 +461,32 @@ function showRefusedNotice(name: string): void {
     rects: [Rect.from(fromDip(area))],
     title: t('ApplicationRefused.Title', name),
     shortcut: '',
-    // Why: the first paragraph of the alert says why and what fixes it; the rest is about lost tabs.
     tip: t('ApplicationRefused.Body', name).split('\n\n')[0] ?? ''
   })
 }
 
+const toast = createSplitToast(preloadPath, () => rendererUrl('toast'), currentLanguage)
+
+function showChromeRefusedNotice(name: string, bundle: string): void {
+  toast.show({
+    key: bundle,
+    kind: 'error',
+    title: t('ApplicationRefused.Title', name),
+    body: t('ApplicationRefused.Body', name).split('\n\n').at(-1) ?? '',
+    actionLabel: t('ApplicationRefused.Reopen', name),
+    onAction: () => {
+      void reopenRefusingApp(name, bundle)
+    }
+  })
+}
+
 function showRunningNotice(): void {
-  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
-  showFeedback({
-    feedback: { ...settings.feedback, style: 'subtle' },
-    // The second line adds 1.6 seconds to the label's visible time.
-    duration: 1500,
-    kind: 'label',
-    rects: [Rect.from(fromDip(area))],
+  toast.show({
+    key: 'split-running',
     title: t('AppRunning.Title'),
-    shortcut: '',
-    tip: t('AppRunning.Body', t(MAC ? 'AppRunning.MenuBar' : 'AppRunning.Tray'))
+    body: t('AppRunning.Body', t(MAC ? 'AppRunning.MenuBar' : 'AppRunning.Tray')),
+    actionLabel: t('AppRunning.OpenSettings'),
+    onAction: () => showSettings()
   })
 }
 
@@ -500,7 +525,11 @@ function setRefusingApp(name: string | null, bundle?: string): void {
   refusingApp = name
   pushState()
   if (MAC && name && bundle) {
-    void offerToReopen(name, bundle)
+    if (isChrome(bundle)) {
+      showChromeRefusedNotice(name, bundle)
+    } else {
+      void offerToReopen(name, bundle)
+    }
   }
 }
 
@@ -523,7 +552,13 @@ async function offerToReopen(name: string, bundle: string): Promise<void> {
     cancelId: 1
   })
   askingToReopen = false
-  if (response === 0 && (await reopenApp(bundle, native.requestAppQuit)) && refusingApp === name) {
+  if (response === 0) {
+    await reopenRefusingApp(name, bundle)
+  }
+}
+
+async function reopenRefusingApp(name: string, bundle: string): Promise<void> {
+  if ((await reopenApp(bundle, native.requestAppQuit)) && refusingApp === name) {
     setRefusingApp(null)
   }
 }
@@ -576,7 +611,7 @@ const SIDES: Partial<Record<Action, string>> = {
   MoveToBottomHalf: 'Side.Bottom'
 }
 
-/** "Left Half", then "Left 2/3" and "Left 1/3" as the same shortcut is pressed again; corners add the step to their name. */
+/** Show the side and fraction when the same shortcut is pressed again. */
 function movedTitle(action: Action, rect: Rect, area: Rect | null): string {
   const step = area ? cycleStep(action, rect, area) : null
   if (!step) {
@@ -595,11 +630,11 @@ function nextTip(action: Action): string {
     return ''
   }
   const shown = settings.shownTips
-  const half = ['MoveToLeftHalf', 'MoveToRightHalf', 'MoveToTopHalf', 'MoveToBottomHalf'].includes(
-    action
-  )
+  const horizontalHalf = action === 'MoveToLeftHalf' || action === 'MoveToRightHalf'
+  const verticalHalf = action === 'MoveToTopHalf' || action === 'MoveToBottomHalf'
   const tips: [string, boolean, string][] = [
-    ['TipCycle', half, ''],
+    ['TipCycleHorizontal', horizontalHalf, ''],
+    ['TipCycle', verticalHalf, ''],
     ['TipFullscreenAgain', action === 'MoveToFullscreen', ''],
     ['TipUndo', false, shortcutLabel('UndoLastMove')],
     ['TipSheet', false, ''],
@@ -740,10 +775,19 @@ function menuTemplate(panel: boolean): MenuItemConstructorOptions[] {
     ...(panel
       ? []
       : [
-          {
-            label: phone.email ? phone.nickname || phone.email : t('AccountSignInLine'),
-            click: () => showSettings('account', !phone.email)
-          },
+          phone.email
+            ? {
+                label: phone.nickname || phone.email,
+                submenu: [
+                  { label: phone.email, enabled: false },
+                  {
+                    label: MENU_ACCOUNT_TEXT[currentLanguage() as MenuAccountLocale].settings,
+                    click: () => showSettings('account')
+                  },
+                  { label: t('PhoneSignOut'), click: signOut }
+                ]
+              }
+            : { label: t('AccountSignInLine'), click: () => showSettings('account', true) },
           { type: 'separator' as const }
         ]),
     panel
@@ -1487,7 +1531,8 @@ function start(): void {
       account: () => ({
         ...phoneView(),
         signInLine: t('AccountSignInLine'),
-        connecting: t('AccountConnecting')
+        connecting: t('AccountConnecting'),
+        locale: currentLanguage()
       }),
       openSettings: showSettings,
       preload: preloadPath(),
@@ -1511,7 +1556,10 @@ function start(): void {
     }
     if (!trusted) {
       askForTrust()
-    } else if (loaded.firstLaunch && settings.showTrayIcon) {
+    } else if (
+      settings.showTrayIcon &&
+      (loaded.firstLaunch || (MAC && app.getLoginItemSettings().wasOpenedAtLogin))
+    ) {
       showRunningNotice()
     }
     if (MAC) {
@@ -1611,7 +1659,8 @@ function testScreens() {
       guideGranted()
     },
     showDisplayNotice: () => showDisplayNotice(3, false),
-    showRefusedNotice: () => showRefusedNotice('Google Chrome'),
+    showRunningNotice,
+    showRefusedNotice: () => showChromeRefusedNotice('Google Chrome', 'com.google.Chrome'),
     openSheet,
     signInForTest: (password: string) => signIn('login', 'kim@example.com', password),
     signOutForTest: signOut,

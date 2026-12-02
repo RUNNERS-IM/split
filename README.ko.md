@@ -19,7 +19,7 @@
 
 <table>
 <tr>
-<td colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/shortcuts-ko-dark.webp"><img src="https://runners.im/images/apps/split/shortcuts-ko-light.webp" alt="⌥⌘ 를 1초 누르고 있으면 뜨는 Split 단축키 목록"></picture><br><b>손을 키보드에서 떼지 않고</b><br>반 · 모서리 · 1/3 · 다음 모니터를 단축키 하나로 옮깁니다. 같은 키를 다시 누르면 1/2 → 2/3 → 1/3 크기로 바뀌고, ⌥⌘ 를 1초 누르고 있으면 단축키 목록이 뜹니다.</td>
+<td colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/shortcuts-ko-dark.webp"><img src="https://runners.im/images/apps/split/shortcuts-ko-light.webp" alt="⌥⌘ 를 1초 누르고 있으면 뜨는 Split 단축키 목록"></picture><br><b>손을 키보드에서 떼지 않고</b><br>반 · 모서리 · 1/3 · 다음 모니터를 단축키 하나로 옮깁니다. 왼쪽·오른쪽 반 키를 다시 누르면 1/2 → 2/3 → 3/4 → 1/3 → 1/4 크기로 바뀌고, ⌥⌘ 를 1초 누르고 있으면 단축키 목록이 뜹니다.</td>
 </tr>
 <tr>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/layouts-ko-dark.webp"><img src="https://runners.im/images/apps/split/layouts-ko-light.webp" alt="모니터와 배치 모양을 고르는 Split 메뉴"></picture><br><b>⌥⌘A 한 번에 창 9개까지</b><br>모니터의 창을 개수에 맞춰 나눠 놓습니다. ⌥⌘Z 한 번이면 모두 원래 자리로 돌아갑니다.</td>
@@ -70,7 +70,7 @@ brew install --cask split
 | 되돌리기 | ⌥⌘Z |
 | 다시 실행 | ⌥⇧⌘Z |
 
-반 · 모서리 단축키를 다시 누르면 그 영역에서 1/2 → 2/3 → 1/3 로 번갈아 바뀝니다. 크기를 바꿀 때 창이 이미 닿아 있는 화면 가장자리는 계속 붙어 있습니다.
+왼쪽·오른쪽 반 단축키의 순서는 1/2 → 2/3 → 3/4 → 1/3 → 1/4입니다. 위쪽·아래쪽 반과 모서리의 순서는 1/2 → 2/3 → 1/3입니다. 크기를 바꿀 때 창이 이미 닿아 있는 화면 가장자리는 계속 붙어 있습니다.
 
 높이만 꽉 채우기 · 왼쪽/오른쪽 2/3 · 가장자리로 밀기 4개(크기 그대로 화면 끝에 붙임)는 처음에 단축키가 비어 있습니다. 설정 › 단축키에서 키를 정하거나 메뉴에서 고르면 됩니다.
 
@@ -101,7 +101,7 @@ open -g -a Split --args --menu                     # 마우스 자리에 Split �
 open -g -a Split --args --guide                    # 손쉬운 사용 안내 다시 보기
 ```
 
-`--perform` 동작 이름: MoveToCenter, MoveToFullscreen, MoveToLeftHalf, MoveToRightHalf, MoveToTopHalf, MoveToBottomHalf, MoveToUpperLeft, MoveToUpperRight, MoveToLowerLeft, MoveToLowerRight, MoveToNextThird, MoveToPreviousThird, MoveToNextDisplay, MoveToPreviousDisplay, MakeLarger, MakeSmaller, UndoLastMove, RedoLastMove, ArrangeWindows, MaximizeHeight, MoveLeft, MoveRight, MoveUp, MoveDown, FirstTwoThirds, LastTwoThirds. 인자 없이 Split 을 한 번 더 열면 설정 창이 뜹니다.
+`--perform` 동작 이름: MoveToCenter, MoveToFullscreen, MoveToLeftHalf, MoveToRightHalf, MoveToTopHalf, MoveToBottomHalf, MoveToUpperLeft, MoveToUpperRight, MoveToLowerLeft, MoveToLowerRight, MoveToNextThird, MoveToPreviousThird, MoveToNextDisplay, MoveToPreviousDisplay, MakeLarger, MakeSmaller, UndoLastMove, RedoLastMove, ArrangeWindows, MaximizeHeight, MoveLeft, MoveRight, MoveUp, MoveDown, FirstTwoThirds, LastTwoThirds. 인자 없이 Split을 한 번 더 열면 알림의 「설정 열기」 단추로 설정에 들어갈 수 있습니다. 아이콘을 숨겼으면 설정 창이 바로 뜹니다.
 
 </details>
 
@@ -126,7 +126,7 @@ Split 에는 광고와 사용 통계 수집이 없습니다. 창의 위치는 �
 <details>
 <summary><b>Split 아이콘이 노치에 가려졌습니다</b></summary>
 
-노치가 있는 맥북에서 메뉴 막대가 꽉 차면 아이콘이 노치 밑으로 밀릴 수 있습니다. 응용 프로그램 폴더나 Spotlight 에서 Split 을 한 번 더 열면 설정 창이 뜨고, `open -g -a Split --args --menu` 를 실행하면 마우스 자리에 메뉴가 뜹니다. 메뉴 막대 아이콘을 꺼 둔 때도 같습니다.
+노치가 있는 맥북에서 메뉴 막대가 꽉 차면 아이콘이 노치 밑으로 밀릴 수 있습니다. 응용 프로그램 폴더나 Spotlight 에서 Split을 한 번 더 열고 알림의 「설정 열기」를 누르면 설정 창이 뜨고, `open -g -a Split --args --menu` 를 실행하면 마우스 자리에 메뉴가 뜹니다. 메뉴 막대 아이콘을 꺼 둔 때에는 Split을 다시 열면 설정 창이 바로 뜹니다.
 </details>
 
 <details>

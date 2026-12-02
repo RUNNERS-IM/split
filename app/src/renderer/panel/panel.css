@@ -22,7 +22,13 @@ body,
 
 .panel {
   box-sizing: border-box;
+  width: 300px;
   padding: var(--rm-pad-y) 0;
+}
+
+.panel[data-account-expanded] {
+  background: var(--r-raised);
+  border-radius: var(--rm-radius);
 }
 
 .picture {

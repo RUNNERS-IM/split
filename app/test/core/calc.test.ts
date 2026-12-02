@@ -13,20 +13,15 @@ function calc(action: Action, window: Rect): Rect {
   return rect
 }
 
-test('halves cycle through two thirds and one third', () => {
-  const half = calc(Action.MoveToLeftHalf, new Rect(100, 100, 800, 600))
-  assert.deepEqual(half, new Rect(0, 0, 960, 1040))
-  const twoThirds = calc(Action.MoveToLeftHalf, half)
-  assert.deepEqual(twoThirds, new Rect(0, 0, 1280, 1040))
-  const oneThird = calc(Action.MoveToLeftHalf, twoThirds)
-  assert.deepEqual(oneThird, new Rect(0, 0, 640, 1040))
-  assert.deepEqual(calc(Action.MoveToLeftHalf, oneThird), half)
-  const right = calc(Action.MoveToRightHalf, half)
-  assert.deepEqual(calc(Action.MoveToRightHalf, right), new Rect(640, 0, 1280, 1040))
-  assert.deepEqual(
-    calc(Action.MoveToRightHalf, new Rect(640, 0, 1280, 1040)),
-    new Rect(1280, 0, 640, 1040)
-  )
+test('left and right halves cycle through thirds and quarters', () => {
+  for (const side of [Action.MoveToLeftHalf, Action.MoveToRightHalf]) {
+    let window = new Rect(100, 100, 800, 600)
+    for (const width of [960, 1280, 1440, 640, 480, 960]) {
+      window = calc(side, window)
+      const x = side === Action.MoveToLeftHalf ? 0 : SCREEN.width - width
+      assert.deepEqual(window, new Rect(x, 0, width, 1040))
+    }
+  }
 })
 
 test('top and bottom follow a downward y axis', () => {

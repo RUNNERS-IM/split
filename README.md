@@ -19,7 +19,7 @@
 
 <table>
 <tr>
-<td colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/shortcuts-en-dark.webp"><img src="https://runners.im/images/apps/split/shortcuts-en-light.webp" alt="The Split shortcut list that appears when you hold ⌥⌘ for a second"></picture><br><b>Never leave the keyboard</b><br>Halves, corners, thirds and the next display are each one shortcut away. Press the same key again to cycle 1/2 → 2/3 → 1/3, and hold ⌥⌘ for a second to see every shortcut.</td>
+<td colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/shortcuts-en-dark.webp"><img src="https://runners.im/images/apps/split/shortcuts-en-light.webp" alt="The Split shortcut list that appears when you hold ⌥⌘ for a second"></picture><br><b>Never leave the keyboard</b><br>Halves, corners, thirds and the next display are each one shortcut away. Repeat a left or right half shortcut to cycle 1/2 → 2/3 → 3/4 → 1/3 → 1/4, and hold ⌥⌘ for a second to see every shortcut.</td>
 </tr>
 <tr>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/layouts-en-dark.webp"><img src="https://runners.im/images/apps/split/layouts-en-light.webp" alt="The Split menu for picking a display and a layout shape"></picture><br><b>Up to nine windows with one ⌥⌘A</b><br>Arranges the windows on the display to fit how many there are. One ⌥⌘Z puts them all back.</td>
@@ -70,7 +70,7 @@ On first launch Split opens **System Settings → Privacy & Security → Accessi
 | Undo | ⌥⌘Z |
 | Redo | ⌥⇧⌘Z |
 
-Pressing a half or corner shortcut again cycles the window through 1/2, 2/3 and 1/3 of that region. Resizing keeps the window touching the screen edges it already touches.
+Left and right half shortcuts cycle through 1/2, 2/3, 3/4, 1/3, and 1/4. Top and bottom halves and corners cycle through 1/2, 2/3, and 1/3. Resizing keeps the window touching the screen edges it already touches.
 
 Maximize Height, the two-thirds actions and the four edge moves (keep the size, slide to an edge) have no shortcut at first; give them one in Settings › Shortcuts or pick them from the menu.
 
@@ -101,7 +101,7 @@ open -g -a Split --args --menu                     # show the Split menu at the 
 open -g -a Split --args --guide                    # show the Accessibility guide again
 ```
 
-Action names for `--perform`: MoveToCenter, MoveToFullscreen, MoveToLeftHalf, MoveToRightHalf, MoveToTopHalf, MoveToBottomHalf, MoveToUpperLeft, MoveToUpperRight, MoveToLowerLeft, MoveToLowerRight, MoveToNextThird, MoveToPreviousThird, MoveToNextDisplay, MoveToPreviousDisplay, MakeLarger, MakeSmaller, UndoLastMove, RedoLastMove, ArrangeWindows, MaximizeHeight, MoveLeft, MoveRight, MoveUp, MoveDown, FirstTwoThirds and LastTwoThirds. Opening Split again without options opens its settings.
+Action names for `--perform`: MoveToCenter, MoveToFullscreen, MoveToLeftHalf, MoveToRightHalf, MoveToTopHalf, MoveToBottomHalf, MoveToUpperLeft, MoveToUpperRight, MoveToLowerLeft, MoveToLowerRight, MoveToNextThird, MoveToPreviousThird, MoveToNextDisplay, MoveToPreviousDisplay, MakeLarger, MakeSmaller, UndoLastMove, RedoLastMove, ArrangeWindows, MaximizeHeight, MoveLeft, MoveRight, MoveUp, MoveDown, FirstTwoThirds and LastTwoThirds. Opening Split again without options shows a notification with an Open settings button. If the tray icon is hidden, it opens settings directly.
 
 </details>
 
@@ -126,7 +126,7 @@ Terminal, iTerm2 and similar apps only allow sizes that show whole rows and colu
 <details>
 <summary><b>The Split icon is hidden behind the notch</b></summary>
 
-On a MacBook with a notch, a full menu bar can push the icon under the notch. Open Split again from Applications or Spotlight to get its settings, or run `open -g -a Split --args --menu`. The same works when the menu bar icon is turned off.
+On a MacBook with a notch, a full menu bar can push the icon under the notch. Open Split again from Applications or Spotlight and click Open settings in the notification, or run `open -g -a Split --args --menu`. If the menu bar icon is turned off, opening Split again opens settings directly.
 </details>
 
 <details>
