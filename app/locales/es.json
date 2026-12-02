@@ -215,6 +215,7 @@
   "TabShortcuts": "Funciones rápidas",
   "TipArrange": "Consejo: %@ coloca todas las ventanas visibles a la vez",
   "TipCycle": "Consejo: pulsa otra vez para 2/3 y 1/3",
+  "TipCycleHorizontal": "Consejo: pulsa otra vez para 2/3 → 3/4 → 1/3 → 1/4",
   "TipFullscreenAgain": "Consejo: pulsa otra vez para volver al tamaño anterior",
   "TipSheet": "Consejo: mantén ⌥⌘ un segundo para ver los atajos",
   "TipSheetWin": "Consejo: mantén Alt+Win un segundo para ver los atajos",

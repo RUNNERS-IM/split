@@ -19,7 +19,7 @@
 
 <table>
 <tr>
-<td colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/shortcuts-ko-dark.webp"><img src="https://runners.im/images/apps/split/shortcuts-ko-light.webp" alt="⌥⌘ 를 1초 누르고 있으면 뜨는 Split 단축키 목록"></picture><br><b>손을 키보드에서 떼지 않고</b><br>반 · 모서리 · 1/3 · 다음 모니터를 단축키 하나로 옮깁니다. 같은 키를 다시 누르면 1/2 → 2/3 → 1/3 크기로 바뀌고, ⌥⌘ 를 1초 누르고 있으면 단축키 목록이 뜹니다.</td>
+<td colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/shortcuts-ko-dark.webp"><img src="https://runners.im/images/apps/split/shortcuts-ko-light.webp" alt="⌥⌘ 를 1초 누르고 있으면 뜨는 Split 단축키 목록"></picture><br><b>손을 키보드에서 떼지 않고</b><br>반 · 모서리 · 1/3 · 다음 모니터를 단축키 하나로 옮깁니다. 왼쪽·오른쪽 반 키를 다시 누르면 1/2 → 2/3 → 3/4 → 1/3 → 1/4 크기로 바뀌고, ⌥⌘ 를 1초 누르고 있으면 단축키 목록이 뜹니다.</td>
 </tr>
 <tr>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/layouts-ko-dark.webp"><img src="https://runners.im/images/apps/split/layouts-ko-light.webp" alt="모니터와 배치 모양을 고르는 Split 메뉴"></picture><br><b>⌥⌘A 한 번에 창 9개까지</b><br>모니터의 창을 개수에 맞춰 나눠 놓습니다. ⌥⌘Z 한 번이면 모두 원래 자리로 돌아갑니다.</td>
@@ -70,7 +70,7 @@ brew install --cask split
 | 되돌리기 | ⌥⌘Z |
 | 다시 실행 | ⌥⇧⌘Z |
 
-반 · 모서리 단축키를 다시 누르면 그 영역에서 1/2 → 2/3 → 1/3 로 번갈아 바뀝니다. 크기를 바꿀 때 창이 이미 닿아 있는 화면 가장자리는 계속 붙어 있습니다.
+왼쪽·오른쪽 반 단축키의 순서는 1/2 → 2/3 → 3/4 → 1/3 → 1/4입니다. 위쪽·아래쪽 반과 모서리의 순서는 1/2 → 2/3 → 1/3입니다. 크기를 바꿀 때 창이 이미 닿아 있는 화면 가장자리는 계속 붙어 있습니다.
 
 높이만 꽉 채우기 · 왼쪽/오른쪽 2/3 · 가장자리로 밀기 4개(크기 그대로 화면 끝에 붙임)는 처음에 단축키가 비어 있습니다. 설정 › 단축키에서 키를 정하거나 메뉴에서 고르면 됩니다.
 

@@ -215,6 +215,7 @@
   "TabShortcuts": "Shortcuts",
   "TipArrange": "Tip: %@ arranges every visible window at once",
   "TipCycle": "Tip: press again for 2/3 and 1/3",
+  "TipCycleHorizontal": "Tip: press again for 2/3 → 3/4 → 1/3 → 1/4",
   "TipFullscreenAgain": "Tip: press again to go back to the old size",
   "TipSheet": "Tip: hold ⌥⌘ for a second to see all shortcuts",
   "TipSheetWin": "Tip: hold Alt+Win for a second to see all shortcuts",

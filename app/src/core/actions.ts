@@ -117,15 +117,14 @@ export function movesToDisplay(action: Action): boolean {
 }
 
 /**
- * Where a half or corner move landed in its 1/2 → 2/3 → 1/3 cycle, so the label can say which turn
- * it was: "2/3", "1/3", or null at 1/2 and for every other action. Top and bottom halves cycle the
- * height, the rest the width; the nearest step wins because the gap trims a few points off each.
+ * The width or height fraction to show after a repeated shortcut. The nearest fraction wins
+ * because the gap trims a few points off the result.
  */
 export function cycleStep(
   action: Action,
   rect: { width: number; height: number },
   workArea: { width: number; height: number }
-): '2/3' | '1/3' | null {
+): '2/3' | '3/4' | '1/3' | '1/4' | null {
   let share: number
   switch (action) {
     case Action.MoveToTopHalf:
@@ -143,9 +142,16 @@ export function cycleStep(
     default:
       return null
   }
-  const steps = [1 / 3, 1 / 2, 2 / 3] as const
-  const nearest = steps.reduce((best, step) =>
-    Math.abs(share - step) < Math.abs(share - best) ? step : best
-  )
-  return nearest === steps[2] ? '2/3' : nearest === steps[0] ? '1/3' : null
+  const regular = [
+    { ratio: 1 / 3, label: '1/3' },
+    { ratio: 1 / 2, label: null },
+    { ratio: 2 / 3, label: '2/3' }
+  ] as const
+  const horizontal = action === Action.MoveToLeftHalf || action === Action.MoveToRightHalf
+  const steps = horizontal
+    ? ([{ ratio: 1 / 4, label: '1/4' }, ...regular, { ratio: 3 / 4, label: '3/4' }] as const)
+    : regular
+  return steps.reduce((best, step) =>
+    Math.abs(share - step.ratio) < Math.abs(share - best.ratio) ? step : best
+  ).label
 }

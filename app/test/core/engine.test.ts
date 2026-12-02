@@ -27,20 +27,31 @@ function snapshot(rect: Rect): Snapshot {
   }
 }
 
-test('halves keep cycling with a gap', () => {
+test('left and right halves cycle through five widths and keep their edge with a gap', () => {
   const engine = new Engine()
-  const first = engine.plan(Action.MoveToLeftHalf, snapshot(new Rect(100, 100, 800, 600)), 16)
-  assert.deepEqual(first.moves[0]!.rect, new Rect(0, 0, 952, 1040))
-  const second = engine.plan(Action.MoveToLeftHalf, snapshot(first.moves[0]!.rect), 16)
-  assert.deepEqual(second.moves[0]!.rect, new Rect(0, 0, 1272, 1040))
-  const third = engine.plan(Action.MoveToLeftHalf, snapshot(second.moves[0]!.rect), 16)
-  assert.deepEqual(third.moves[0]!.rect, new Rect(0, 0, 632, 1040))
+  const area = screen(0, true).workArea
+  for (const action of [Action.MoveToLeftHalf, Action.MoveToRightHalf]) {
+    let rect = new Rect(100, 100, 800, 600)
+    const widths = [952, 1272, 1432, 632, 472, 952]
+    const labels = [null, '2/3', '3/4', '1/3', '1/4', null]
+    for (const [turn, width] of widths.entries()) {
+      rect = engine.plan(action, snapshot(rect), 16).moves[0]!.rect
+      const x = action === Action.MoveToLeftHalf ? 0 : area.width - width
+      assert.deepEqual(rect, new Rect(x, 0, width, 1040))
+      assert.equal(cycleStep(action, rect, area), labels[turn])
+    }
+  }
 })
 
 test('the label names each turn of the half and corner cycle', () => {
   const engine = new Engine()
   const area = screen(0, true).workArea
-  for (const action of [Action.MoveToLeftHalf, Action.MoveToTopHalf, Action.MoveToUpperRight]) {
+  for (const action of [
+    Action.MoveToTopHalf,
+    Action.MoveToBottomHalf,
+    Action.MoveToUpperRight,
+    Action.MoveToLowerLeft
+  ]) {
     let rect = new Rect(100, 100, 800, 600)
     const steps = []
     for (let turn = 0; turn < 3; turn += 1) {

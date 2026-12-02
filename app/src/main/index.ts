@@ -576,7 +576,7 @@ const SIDES: Partial<Record<Action, string>> = {
   MoveToBottomHalf: 'Side.Bottom'
 }
 
-/** "Left Half", then "Left 2/3" and "Left 1/3" as the same shortcut is pressed again; corners add the step to their name. */
+/** Show the side and fraction when the same shortcut is pressed again. */
 function movedTitle(action: Action, rect: Rect, area: Rect | null): string {
   const step = area ? cycleStep(action, rect, area) : null
   if (!step) {
@@ -595,11 +595,11 @@ function nextTip(action: Action): string {
     return ''
   }
   const shown = settings.shownTips
-  const half = ['MoveToLeftHalf', 'MoveToRightHalf', 'MoveToTopHalf', 'MoveToBottomHalf'].includes(
-    action
-  )
+  const horizontalHalf = action === 'MoveToLeftHalf' || action === 'MoveToRightHalf'
+  const verticalHalf = action === 'MoveToTopHalf' || action === 'MoveToBottomHalf'
   const tips: [string, boolean, string][] = [
-    ['TipCycle', half, ''],
+    ['TipCycleHorizontal', horizontalHalf, ''],
+    ['TipCycle', verticalHalf, ''],
     ['TipFullscreenAgain', action === 'MoveToFullscreen', ''],
     ['TipUndo', false, shortcutLabel('UndoLastMove')],
     ['TipSheet', false, ''],
