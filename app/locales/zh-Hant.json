@@ -211,6 +211,7 @@
   "TabShortcuts": "快速鍵",
   "TipArrange": "提示：%@ 可一次排列所有可見視窗",
   "TipCycle": "提示：再按一次可變為 2/3、1/3",
+  "TipCycleHorizontal": "提示：再按一次可變為 2/3 → 3/4 → 1/3 → 1/4",
   "TipFullscreenAgain": "提示：再按一次可回復原來的大小",
   "TipSheet": "提示：按住 ⌥⌘ 一秒可查看所有快速鍵",
   "TipSheetWin": "提示：按住 Alt+Win 一秒可查看所有快速鍵",
