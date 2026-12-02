@@ -451,6 +451,31 @@ function showRefusedNotice(name: string): void {
   })
 }
 
+function showRunningNotice(): void {
+  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
+  showFeedback({
+    feedback: { ...settings.feedback, style: 'subtle' },
+    // The second line adds 1.6 seconds to the label's visible time.
+    duration: 1500,
+    kind: 'label',
+    rects: [Rect.from(fromDip(area))],
+    title: t('AppRunning.Title'),
+    shortcut: '',
+    tip: t('AppRunning.Body', t(MAC ? 'AppRunning.MenuBar' : 'AppRunning.Tray'))
+  })
+}
+
+function reopenSplit(): void {
+  if (!settings || testShots) {
+    return
+  }
+  if (settings.showTrayIcon) {
+    showRunningNotice()
+  } else {
+    showSettings()
+  }
+}
+
 /** The bundle id of the refusing app when it is the one in front, so the first refusal can offer to reopen it. */
 function refusingBundle(raw: NativeSnapshot, refusing: string | null): string | undefined {
   if (!refusing) {
@@ -1486,8 +1511,8 @@ function start(): void {
     }
     if (!trusted) {
       askForTrust()
-    } else if (loaded.firstLaunch || !settings.showTrayIcon) {
-      showSettings()
+    } else if (loaded.firstLaunch && settings.showTrayIcon) {
+      showRunningNotice()
     }
     if (MAC) {
       watchConflictingApps()
@@ -1607,7 +1632,7 @@ function testScreens() {
 /**
  * `open -g -a Split --args --menu` shows the tray menu at the pointer, for when the icon is hidden
  * behind the notch; `--perform MoveToLeftHalf` (or `--perform=MoveToLeftHalf`) runs one action, for
- * scripts and launchers. Opening Split with nothing else shows settings.
+ * scripts and launchers. Opening Split with nothing else shows a notice, or settings if the tray icon is hidden.
  */
 function openedAgain(argv: string[]): void {
   // Why: Chromium moves the switches it knows ahead of everything else, so the action name is not
@@ -1651,7 +1676,7 @@ function openedAgain(argv: string[]): void {
   else if (argv.includes('--sheet')) {
     openSheet()
   } else {
-    showSettings()
+    reopenSplit()
   }
 }
 
@@ -1664,7 +1689,7 @@ if (!app.requestSingleInstanceLock()) {
     // this one hung and replaces it. The menu below stays open until closed, so answer first.
     setTimeout(() => openedAgain(argv), 0)
   })
-  app.on('activate', () => showSettings())
+  app.on('activate', reopenSplit)
   // Split lives in the menu bar / tray; closing its last window must not quit it.
   app.on('window-all-closed', () => {})
   // Why: quitting before start-up finished (another Split took over) would throw here.
