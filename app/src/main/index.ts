@@ -178,6 +178,7 @@ type Native = {
   snapshot(withWindows: boolean): NativeSnapshot
   apply(moves: { id: number; rect: NativeRect }[]): void
   isTrusted(prompt: boolean): boolean
+  requestAppQuit?(pid: number, bundleId: string): boolean
   runningApps?(): { id: string; name: string }[]
   frontmostApp(): { id: string; name: string } | null
   watch(callback: (event: NativeEvent) => void): void
@@ -497,7 +498,7 @@ async function offerToReopen(name: string, bundle: string): Promise<void> {
     cancelId: 1
   })
   askingToReopen = false
-  if (response === 0 && (await reopenApp(bundle)) && refusingApp === name) {
+  if (response === 0 && (await reopenApp(bundle, native.requestAppQuit)) && refusingApp === name) {
     setRefusingApp(null)
   }
 }

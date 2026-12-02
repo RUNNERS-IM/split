@@ -58,6 +58,7 @@ struct CGRect {
 #[link(name = "ApplicationServices", kind = "framework")]
 unsafe extern "C" {
     fn AXUIElementCreateApplication(pid: i32) -> AXUIElementRef;
+    fn AXUIElementCreateSystemWide() -> AXUIElementRef;
     fn AXUIElementCopyAttributeValue(
         element: AXUIElementRef,
         attribute: CFTypeRef,
@@ -500,6 +501,57 @@ fn visible_windows(screens: &[Screen]) -> Vec<Window> {
     result
 }
 
+fn focused_window(pid: i32) -> Result<Option<Retained<AnyObject>>, AXError> {
+    let application = unsafe { AXUIElementCreateApplication(pid) };
+    let focused = copy_attribute(application, "AXFocusedWindow");
+    unsafe { CFRelease(application) };
+    focused
+}
+
+fn system_focused_window(pid: i32) -> Option<Retained<AnyObject>> {
+    let system = unsafe { AXUIElementCreateSystemWide() };
+    let application = copy_attribute(system, "AXFocusedApplication");
+    unsafe { CFRelease(system) };
+    let application = application.ok()??;
+    let application = Retained::as_ptr(&application) as AXUIElementRef;
+    let mut current_pid = 0;
+    if unsafe { AXUIElementGetPid(application, &mut current_pid) } != AX_SUCCESS
+        || current_pid != pid
+    {
+        return None;
+    }
+    copy_attribute(application, "AXFocusedWindow").ok()?
+}
+
+fn retry_focused_window(
+    pid: i32,
+    mut matches_window: impl FnMut(AXUIElementRef) -> bool,
+) -> Option<Retained<AnyObject>> {
+    let mut same_window =
+        |window: &Retained<AnyObject>| matches_window(Retained::as_ptr(window) as AXUIElementRef);
+    focused_window(pid)
+        .ok()
+        .flatten()
+        .filter(&mut same_window)
+        .or_else(|| system_focused_window(pid).filter(same_window))
+}
+
+fn set_rect_with_retry(element: AXUIElementRef, rect: &Rect) -> AXError {
+    let error = set_rect(element, rect);
+    if error != AX_API_DISABLED || unsafe { AXIsProcessTrusted() } == 0 {
+        return error;
+    }
+    let mut pid = 0;
+    if unsafe { AXUIElementGetPid(element, &mut pid) } != AX_SUCCESS {
+        return error;
+    }
+    // Focus may have changed or the move may be for a background window.
+    retry_focused_window(pid, |candidate| unsafe { CFEqual(element, candidate) } != 0)
+        .map_or(error, |window| {
+            set_rect(Retained::as_ptr(&window) as AXUIElementRef, rect)
+        })
+}
+
 pub fn snapshot(with_windows: bool) -> Result<Snapshot, String> {
     let mtm = main_thread()?;
     let screens = screens(mtm);
@@ -507,9 +559,13 @@ pub fn snapshot(with_windows: bool) -> Result<Snapshot, String> {
     if let Some(front) = NSWorkspace::sharedWorkspace().frontmostApplication() {
         let pid = front.processIdentifier();
         let (name, bundle) = app_of(pid);
-        let application = unsafe { AXUIElementCreateApplication(pid) };
-        let focused = copy_attribute(application, "AXFocusedWindow");
-        unsafe { CFRelease(application) };
+        let mut focused = focused_window(pid);
+        if matches!(focused, Err(AX_API_DISABLED))
+            && unsafe { AXIsProcessTrusted() } != 0
+            && let Some(window) = retry_focused_window(pid, |_| true)
+        {
+            focused = Ok(Some(window));
+        }
         REFUSING_APP.with_borrow_mut(|refusing| {
             // Why: an app started before the permission was given can keep refusing until it restarts.
             if matches!(focused, Err(AX_API_DISABLED)) && unsafe { AXIsProcessTrusted() } != 0 {
@@ -552,7 +608,7 @@ pub fn apply(moves: &[Move]) -> Result<(), String> {
         let element = element_for(m.id).ok_or("unknown window")?;
         let _plain = PlainUi::for_window(element);
         let target = m.rect;
-        let error = set_rect(element, &target);
+        let error = set_rect_with_retry(element, &target);
         if error != AX_SUCCESS {
             // Why: a window of fixed size refuses the new size but still takes the new place. That
             // counts as moved, so the windows after it are moved too and the undo remembers it
@@ -580,7 +636,7 @@ pub fn apply(moves: &[Move]) -> Result<(), String> {
                 if adjusted.width < target.width * 0.85 || adjusted.height < target.height * 0.85 {
                     break;
                 }
-                set_rect(element, &adjusted);
+                set_rect_with_retry(element, &adjusted);
                 match rect_of(element) {
                     Some(r) => moved = r,
                     None => break,
@@ -588,7 +644,7 @@ pub fn apply(moves: &[Move]) -> Result<(), String> {
             }
             adjusted.x += ((target.width - moved.width) / 2.0).floor();
             adjusted.y += ((target.height - moved.height) / 2.0).floor();
-            set_rect(element, &adjusted);
+            set_rect_with_retry(element, &adjusted);
         }
         // Why: some apps keep a minimum size, so the window may stick out of the screen; pull it back in.
         let screen = screens.iter().rev().find(|s| {
@@ -612,7 +668,7 @@ pub fn apply(moves: &[Move]) -> Result<(), String> {
                 fixed.y = visible.y + visible.height - fixed.height;
             }
             if fixed.x != moved.x || fixed.y != moved.y {
-                set_rect(element, &fixed);
+                set_rect_with_retry(element, &fixed);
             }
         }
     }
@@ -643,6 +699,14 @@ pub fn frontmost_app() -> Option<AppInfo> {
     NSWorkspace::sharedWorkspace()
         .frontmostApplication()
         .map(|a| info_of(&a))
+}
+
+pub fn request_app_quit(pid: i32, bundle_id: &str) -> bool {
+    let Some(app) = NSRunningApplication::runningApplicationWithProcessIdentifier(pid) else {
+        return true;
+    };
+    app.bundleIdentifier()
+        .is_some_and(|id| id.to_string() == bundle_id && app.terminate())
 }
 
 pub fn running_apps() -> Vec<AppInfo> {
