@@ -27,6 +27,7 @@
   "AlertMessageTextShortcutValidationError": "%@ 已被使用",
   "AppRunning.Body": "可通过%@中的 Split 图标打开设置。",
   "AppRunning.MenuBar": "菜单栏",
+  "AppRunning.OpenSettings": "打开设置",
   "AppRunning.Title": "Split 正在运行",
   "AppRunning.Tray": "系统托盘",
   "ApplicationRefused.Body": "在运行时更新的应用可能会在重新打开之前拒绝移动窗口。重新打开后即可恢复。\n\n根据 %1$@ 的设置，之前打开的窗口和标签页可能不会恢复。",

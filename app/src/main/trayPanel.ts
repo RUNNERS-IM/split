@@ -4,6 +4,7 @@
 // front). Checked 2026-11-05 with Electron 43: the panel is focused while the front app stays the same.
 import { BrowserWindow, ipcMain, screen, type Tray } from 'electron'
 import { convertTemplate, macShortcut, type TemplateItem } from '../core/panelItems.ts'
+import { accountMenuBounds } from './runners/account-menu-bounds'
 import type { PanelView, SettingsTab } from '../shared/types'
 
 // Why: the same width as Monitor's and Prompt's panels.
@@ -35,6 +36,7 @@ let clicks = new Map<string, () => void>()
 let choose: (chosen: string) => void = () => undefined
 let shownAt = 0
 let hiddenAt = 0
+let accountMenuOpen = false
 /** Where the panel hangs from: the icon's bottom middle, or the pointer for `--menu`. */
 let anchor: { x: number; y: number; centered: boolean } = { x: 0, y: 0, centered: true }
 /** The items last sent to the page, to tell a switch (the panel stays open) from a command (it closes). */
@@ -51,7 +53,8 @@ function view(): PanelView {
         customNickname: false,
         name: '',
         signInLine: '',
-        connecting: ''
+        connecting: '',
+        locale: 'en'
       }
     }
   }
@@ -93,6 +96,15 @@ export function setupTrayPanel(from: PanelSource): void {
   ipcMain.handle('panel:settings', (_event, tab: unknown, signIn: unknown) => {
     hidePanel()
     source?.openSettings(tab === 'account' ? 'account' : undefined, signIn === true)
+  })
+  ipcMain.handle('panel:accountMenu', (event, open: unknown) => {
+    if (!panel || BrowserWindow.fromWebContents(event.sender) !== panel) {
+      return null
+    }
+    accountMenuOpen = open === true && !!source?.account().email
+    panel.setVibrancy(accountMenuOpen ? null : 'menu')
+    panel.setHasShadow(!accountMenuOpen)
+    return place(panel.getBounds().height)
   })
   ipcMain.on('panel:fit', (event, height: number) => {
     if (
@@ -178,9 +190,9 @@ export function preparePanel(): void {
 }
 
 /** Fits the panel to `height` (its content) and keeps it on the screen it opens on; a taller menu scrolls. */
-function place(height: number): void {
+function place(height: number) {
   if (!panel) {
-    return
+    return null
   }
   const display = screen.getDisplayNearestPoint({ x: anchor.x, y: anchor.y })
   const area = display.workArea
@@ -189,7 +201,10 @@ function place(height: number): void {
   let y = anchor.y + (anchor.centered ? GAP : 0)
   x = Math.min(Math.max(x, area.x + GAP), area.x + area.width - WIDTH - GAP)
   y = Math.min(Math.max(y, area.y), area.y + area.height - fitted - GAP)
-  panel.setBounds({ x, y, width: WIDTH, height: fitted }, false)
+  const normal = { x, y, width: WIDTH, height: fitted }
+  const expanded = accountMenuOpen ? accountMenuBounds(normal, area) : null
+  panel.setBounds(expanded?.bounds ?? normal, false)
+  return expanded
 }
 
 export function isPanelOpen(): boolean {
@@ -230,6 +245,11 @@ export function showPanelAtPointer(): void {
 function showAt(where: typeof anchor): void {
   preparePanel()
   anchor = where
+  if (accountMenuOpen) {
+    accountMenuOpen = false
+    panel!.setVibrancy('menu')
+    panel!.setHasShadow(true)
+  }
   panel!.webContents.send('panel:shown', view())
   const [, height] = panel!.getContentSize()
   place(height)

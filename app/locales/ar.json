@@ -27,6 +27,7 @@
   "AlertMessageTextShortcutValidationError": "%@ مستخدم بالفعل",
   "AppRunning.Body": "يمكنك فتح الإعدادات من أيقونة Split في %@.",
   "AppRunning.MenuBar": "شريط القوائم",
+  "AppRunning.OpenSettings": "فتح الإعدادات",
   "AppRunning.Title": "Split قيد التشغيل",
   "AppRunning.Tray": "منطقة الإشعارات",
   "ApplicationRefused.Body": "قد يمنع التطبيق الذي تم تحديثه أثناء تشغيله نقل النوافذ حتى تتم إعادة فتحه. إعادة فتحه تحل المشكلة فورًا.\n\nقد لا تعود النوافذ وعلامات التبويب المفتوحة، حسب إعدادات %1$@.",

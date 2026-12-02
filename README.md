@@ -101,7 +101,7 @@ open -g -a Split --args --menu                     # show the Split menu at the 
 open -g -a Split --args --guide                    # show the Accessibility guide again
 ```
 
-Action names for `--perform`: MoveToCenter, MoveToFullscreen, MoveToLeftHalf, MoveToRightHalf, MoveToTopHalf, MoveToBottomHalf, MoveToUpperLeft, MoveToUpperRight, MoveToLowerLeft, MoveToLowerRight, MoveToNextThird, MoveToPreviousThird, MoveToNextDisplay, MoveToPreviousDisplay, MakeLarger, MakeSmaller, UndoLastMove, RedoLastMove, ArrangeWindows, MaximizeHeight, MoveLeft, MoveRight, MoveUp, MoveDown, FirstTwoThirds and LastTwoThirds. Opening Split again without options opens its settings.
+Action names for `--perform`: MoveToCenter, MoveToFullscreen, MoveToLeftHalf, MoveToRightHalf, MoveToTopHalf, MoveToBottomHalf, MoveToUpperLeft, MoveToUpperRight, MoveToLowerLeft, MoveToLowerRight, MoveToNextThird, MoveToPreviousThird, MoveToNextDisplay, MoveToPreviousDisplay, MakeLarger, MakeSmaller, UndoLastMove, RedoLastMove, ArrangeWindows, MaximizeHeight, MoveLeft, MoveRight, MoveUp, MoveDown, FirstTwoThirds and LastTwoThirds. Opening Split again without options shows a notification with an Open settings button. If the tray icon is hidden, it opens settings directly.
 
 </details>
 
@@ -126,7 +126,7 @@ Terminal, iTerm2 and similar apps only allow sizes that show whole rows and colu
 <details>
 <summary><b>The Split icon is hidden behind the notch</b></summary>
 
-On a MacBook with a notch, a full menu bar can push the icon under the notch. Open Split again from Applications or Spotlight to get its settings, or run `open -g -a Split --args --menu`. The same works when the menu bar icon is turned off.
+On a MacBook with a notch, a full menu bar can push the icon under the notch. Open Split again from Applications or Spotlight and click Open settings in the notification, or run `open -g -a Split --args --menu`. If the menu bar icon is turned off, opening Split again opens settings directly.
 </details>
 
 <details>

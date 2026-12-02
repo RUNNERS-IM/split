@@ -30,7 +30,8 @@ export default defineConfig({
           update: resolve('src/renderer/update.html'),
           layout: resolve('src/renderer/layout.html'),
           guide: resolve('src/renderer/guide.html'),
-          panel: resolve('src/renderer/panel.html')
+          panel: resolve('src/renderer/panel.html'),
+          toast: resolve('src/renderer/toast.html')
         }
       }
     }

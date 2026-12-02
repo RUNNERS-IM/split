@@ -27,6 +27,7 @@
   "AlertMessageTextShortcutValidationError": "%@ è già in uso",
   "AppRunning.Body": "Apri le impostazioni dall’icona di Split in %@.",
   "AppRunning.MenuBar": "alto nella barra dei menu",
+  "AppRunning.OpenSettings": "Apri impostazioni",
   "AppRunning.Title": "Split è in esecuzione",
   "AppRunning.Tray": "basso nell’area di notifica",
   "ApplicationRefused.Body": "Un'app aggiornata mentre era aperta può bloccare lo spostamento delle finestre finché non viene riaperta. Riaprendola si risolve subito.\n\nIn base alle impostazioni di %1$@, le finestre e le schede aperte potrebbero non essere ripristinate.",

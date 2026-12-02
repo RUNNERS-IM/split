@@ -27,6 +27,7 @@
   "AlertMessageTextShortcutValidationError": "%@ on jo käytössä",
   "AppRunning.Body": "Voit avata asetukset Split-kuvakkeesta, joka on tässä: %@.",
   "AppRunning.MenuBar": "valikkorivi",
+  "AppRunning.OpenSettings": "Avaa asetukset",
   "AppRunning.Title": "Split on käynnissä",
   "AppRunning.Tray": "ilmaisinalue",
   "ApplicationRefused.Body": "Käynnissä ollessaan päivitetty app voi estää ikkunoiden siirtämisen, kunnes se avataan uudelleen. Uudelleen avaaminen korjaa tämän heti.\n\n%1$@-asetuksista riippuen avoimet ikkunat ja välilehdet eivät ehkä palaa.",

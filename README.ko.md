@@ -101,7 +101,7 @@ open -g -a Split --args --menu                     # 마우스 자리에 Split �
 open -g -a Split --args --guide                    # 손쉬운 사용 안내 다시 보기
 ```
 
-`--perform` 동작 이름: MoveToCenter, MoveToFullscreen, MoveToLeftHalf, MoveToRightHalf, MoveToTopHalf, MoveToBottomHalf, MoveToUpperLeft, MoveToUpperRight, MoveToLowerLeft, MoveToLowerRight, MoveToNextThird, MoveToPreviousThird, MoveToNextDisplay, MoveToPreviousDisplay, MakeLarger, MakeSmaller, UndoLastMove, RedoLastMove, ArrangeWindows, MaximizeHeight, MoveLeft, MoveRight, MoveUp, MoveDown, FirstTwoThirds, LastTwoThirds. 인자 없이 Split 을 한 번 더 열면 설정 창이 뜹니다.
+`--perform` 동작 이름: MoveToCenter, MoveToFullscreen, MoveToLeftHalf, MoveToRightHalf, MoveToTopHalf, MoveToBottomHalf, MoveToUpperLeft, MoveToUpperRight, MoveToLowerLeft, MoveToLowerRight, MoveToNextThird, MoveToPreviousThird, MoveToNextDisplay, MoveToPreviousDisplay, MakeLarger, MakeSmaller, UndoLastMove, RedoLastMove, ArrangeWindows, MaximizeHeight, MoveLeft, MoveRight, MoveUp, MoveDown, FirstTwoThirds, LastTwoThirds. 인자 없이 Split을 한 번 더 열면 알림의 「설정 열기」 단추로 설정에 들어갈 수 있습니다. 아이콘을 숨겼으면 설정 창이 바로 뜹니다.
 
 </details>
 
@@ -126,7 +126,7 @@ Split 에는 광고와 사용 통계 수집이 없습니다. 창의 위치는 �
 <details>
 <summary><b>Split 아이콘이 노치에 가려졌습니다</b></summary>
 
-노치가 있는 맥북에서 메뉴 막대가 꽉 차면 아이콘이 노치 밑으로 밀릴 수 있습니다. 응용 프로그램 폴더나 Spotlight 에서 Split 을 한 번 더 열면 설정 창이 뜨고, `open -g -a Split --args --menu` 를 실행하면 마우스 자리에 메뉴가 뜹니다. 메뉴 막대 아이콘을 꺼 둔 때도 같습니다.
+노치가 있는 맥북에서 메뉴 막대가 꽉 차면 아이콘이 노치 밑으로 밀릴 수 있습니다. 응용 프로그램 폴더나 Spotlight 에서 Split을 한 번 더 열고 알림의 「설정 열기」를 누르면 설정 창이 뜨고, `open -g -a Split --args --menu` 를 실행하면 마우스 자리에 메뉴가 뜹니다. 메뉴 막대 아이콘을 꺼 둔 때에는 Split을 다시 열면 설정 창이 바로 뜹니다.
 </details>
 
 <details>

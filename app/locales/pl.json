@@ -27,6 +27,7 @@
   "AlertMessageTextShortcutValidationError": "Skrót %@ jest już używany",
   "AppRunning.Body": "Otwórz ustawienia za pomocą ikony Split. Znajdziesz ją tutaj: %@.",
   "AppRunning.MenuBar": "pasek menu",
+  "AppRunning.OpenSettings": "Otwórz ustawienia",
   "AppRunning.Title": "Split jest uruchomiony",
   "AppRunning.Tray": "obszar powiadomień",
   "ApplicationRefused.Body": "Aplikacja zaktualizowana podczas działania może blokować przesuwanie okien, dopóki nie zostanie ponownie otwarta. Ponowne otwarcie od razu to naprawia.\n\nW zależności od ustawień %1$@ otwarte okna i karty mogą nie zostać przywrócone.",

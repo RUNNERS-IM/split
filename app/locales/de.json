@@ -27,6 +27,7 @@
   "AlertMessageTextShortcutValidationError": "%@ wird bereits verwendet",
   "AppRunning.Body": "Die Einstellungen lassen sich über das Split-Symbol in der %@ öffnen.",
   "AppRunning.MenuBar": "Menüleiste",
+  "AppRunning.OpenSettings": "Einstellungen öffnen",
   "AppRunning.Title": "Split läuft",
   "AppRunning.Tray": "Taskleiste",
   "ApplicationRefused.Body": "Eine App, die im laufenden Betrieb aktualisiert wurde, kann das Verschieben von Fenstern blockieren, bis sie neu geöffnet wird. Danach klappt es sofort wieder.\n\nJe nach Einstellungen von %1$@ werden geöffnete Fenster und Tabs danach eventuell nicht wiederhergestellt.",
