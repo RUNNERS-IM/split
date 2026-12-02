@@ -122,6 +122,13 @@ pub fn running_apps() -> Vec<AppInfo> {
     mac::running_apps()
 }
 
+/// Requests a regular macOS quit so the app can save its state.
+#[cfg(target_os = "macos")]
+#[napi]
+pub fn request_app_quit(pid: i32, bundle_id: String) -> bool {
+    mac::request_app_quit(pid, &bundle_id)
+}
+
 type Sink = ThreadsafeFunction<WatchEvent, (), WatchEvent, Status, false, true>;
 
 /// Starts sending modifier and app-switch events to `callback`. Calling it again replaces the callback.
