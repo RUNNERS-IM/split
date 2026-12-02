@@ -65,16 +65,40 @@ export async function removeLoginItem(name: string): Promise<void> {
 const QUIT_WAIT_MS = 10_000
 const QUIT_LOOK_MS = 300
 
+const RESTORABLE_CHROMIUM_BUNDLES = new Set([
+  'com.google.Chrome',
+  'com.google.Chrome.beta',
+  'com.google.Chrome.dev',
+  'com.google.Chrome.canary',
+  'org.chromium.Chromium',
+  'com.microsoft.edgemac',
+  'com.microsoft.edgemac.Beta',
+  'com.microsoft.edgemac.Dev',
+  'com.microsoft.edgemac.Canary',
+  'com.brave.Browser',
+  'com.brave.Browser.beta',
+  'com.brave.Browser.nightly'
+])
+
 /**
  * Quits the app with this bundle id and opens it again. Returns false when it was still running
  * after the wait (for example it asked to save a document), and then it is not opened again.
  */
-export async function reopenApp(bundleId: string): Promise<boolean> {
+export async function reopenApp(
+  bundleId: string,
+  requestQuit?: (pid: number, bundleId: string) => boolean
+): Promise<boolean> {
   if (process.platform !== 'darwin') {
     return false
   }
-  // Why: SIGTERM is the same quit the app gets from logging out, so it closes its windows itself.
+  const restoreSession = RESTORABLE_CHROMIUM_BUNDLES.has(bundleId)
   for (const pid of await runningPids(bundleId)) {
+    if (restoreSession) {
+      if (!requestQuit?.(pid, bundleId)) {
+        return false
+      }
+      continue
+    }
     try {
       process.kill(pid)
     } catch {
@@ -89,7 +113,11 @@ export async function reopenApp(bundleId: string): Promise<boolean> {
     await new Promise((resolve) => setTimeout(resolve, QUIT_LOOK_MS))
   }
   try {
-    await run('/usr/bin/open', ['-b', bundleId])
+    const args = ['-b', bundleId]
+    if (restoreSession) {
+      args.push('--args', '--restore-last-session')
+    }
+    await run('/usr/bin/open', args)
     return true
   } catch {
     return false
