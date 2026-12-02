@@ -2,12 +2,29 @@
 // with the shared menu look (runners-menu.css) like Monitor's and Prompt's panels. On/off lines are switches, a line with more under it
 // ("Turn Off Shortcuts", "More") opens in place, and the layout card shows monitors, shapes and saved layouts.
 import '../error-report-start.ts'
-import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  StrictMode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode
+} from 'react'
 import { createRoot } from 'react-dom/client'
-import { Check, ChevronDown, ChevronRight, Command, type LucideIcon } from 'lucide-react'
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Command,
+  LogOut,
+  Settings,
+  type LucideIcon
+} from 'lucide-react'
 import type { PanelItem, PanelView } from '../../shared/types'
-import { RunnersMark } from '../runners-account/runners-account'
-import panda from '../runners-account/assets/panda/face.webp'
+import { MenuAccountRow } from '../runners-account/runners-menu-account'
+import type { MenuAccountLocale } from '../runners-account/runners-menu-account-text'
 import '../runners-account/runners-account.css'
 import '../runners-account/runners-menu.css'
 import './panel.css'
@@ -214,36 +231,6 @@ function Layouts({ card }: { card: LayoutCard }) {
   )
 }
 
-/** The top line, the same in Monitor's panel: the RUNNERS account. It opens Settings' Account tab, with the sign-in sheet when signed out. */
-function AccountLine({ account }: { account: PanelView['account'] }) {
-  const { email } = account
-  return (
-    <button
-      type="button"
-      className="rm-item account-line"
-      onClick={() => void window.split.panelSettings('account', !email)}
-    >
-      {email ? (
-        <span className="ra-badge account-badge" aria-hidden>
-          <img src={panda} alt="" draggable={false} />
-        </span>
-      ) : (
-        <span className="account-mark" aria-hidden>
-          <RunnersMark size={16} />
-        </span>
-      )}
-      {/* Why: the same name as beside the panda in the other RUNNERS apps (runners-wiki 2026-11-21 별명 칸). */}
-      <span className="rm-label">{email ? account.nickname || email : account.signInLine}</span>
-      <span className="rm-trailing">
-        {email && account.status !== 'connected' ? (
-          <span className="account-status">{account.connecting}</span>
-        ) : null}
-        <ChevronRight size={14} strokeWidth={ICON_STROKE} className="chevron" aria-hidden />
-      </span>
-    </button>
-  )
-}
-
 function Lines({
   items,
   open,
@@ -366,16 +353,35 @@ function Panel() {
   const [view, setView] = useState<PanelView | null>(null)
   const [open, setOpen] = useState<Set<string>>(new Set())
   const ref = useRef<HTMLElement>(null)
+  const revision = useRef(0)
+  const [accountMenu, setAccountMenu] =
+    useState<Awaited<ReturnType<typeof window.split.panelAccountMenu>>>(null)
+  const toggleAccountMenu = useCallback((expand: boolean) => {
+    const request = ++revision.current
+    void window.split.panelAccountMenu(expand).then((layout) => {
+      if (request === revision.current) {
+        setAccountMenu(layout)
+      }
+    })
+  }, [])
 
   useEffect(() => {
     void window.split.panelView().then(setView)
     // Why: every open starts folded and reads the lines anew (monitors, pause state and switches change meanwhile).
     const stop = window.split.onPanelShown((next) => {
       setOpen(new Set())
+      revision.current++
+      setAccountMenu(null)
       setView(next)
       ref.current?.scrollTo(0, 0)
     })
+    const stopState = window.split.onState(({ phone }) => {
+      setView((old) => (old ? { ...old, account: { ...old.account, ...phone } } : old))
+    })
     const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) {
+        return
+      }
       if (event.key === 'Escape') {
         window.split.panelClose()
       } else if (event.key === ',' && event.metaKey) {
@@ -385,6 +391,7 @@ function Panel() {
     window.addEventListener('keydown', onKey)
     return () => {
       stop()
+      stopState()
       window.removeEventListener('keydown', onKey)
     }
   }, [])
@@ -421,10 +428,51 @@ function Panel() {
 
   return (
     <main ref={ref} className="scroller">
-      <div className="panel">
+      <div
+        className="panel"
+        data-account-expanded={accountMenu ? '' : undefined}
+        style={
+          accountMenu
+            ? ({
+                marginLeft: accountMenu.offset,
+                '--rm-account-submenu-width': `${accountMenu.submenuWidth}px`
+              } as CSSProperties)
+            : undefined
+        }
+      >
         {view ? (
           <>
-            <AccountLine account={view.account} />
+            <MenuAccountRow
+              state={
+                view.account.email
+                  ? {
+                      status: 'signed-in',
+                      email: view.account.email,
+                      nickname: view.account.nickname ?? undefined
+                    }
+                  : { status: 'signed-out' }
+              }
+              locale={view.account.locale as MenuAccountLocale}
+              open={!!accountMenu}
+              side={accountMenu?.side}
+              onOpenChange={toggleAccountMenu}
+              onSignIn={() => void window.split.panelSettings('account', true)}
+              onRetry={() => void window.split.panelView().then(setView)}
+              onSettings={() => void window.split.panelSettings('account')}
+              onSignOut={() =>
+                void window.split.phoneSignOut().then(({ phone }) => {
+                  setView((old) => (old ? { ...old, account: { ...old.account, ...phone } } : old))
+                })
+              }
+              trailing={
+                view.account.email &&
+                view.account.status !== 'connected' && (
+                  <span className="account-status">{view.account.connecting}</span>
+                )
+              }
+              settingsIcon={<Settings size={16} aria-hidden />}
+              signOutIcon={<LogOut size={16} aria-hidden />}
+            />
             <Lines items={view.items} open={open} toggle={toggle} run={run} />
           </>
         ) : null}

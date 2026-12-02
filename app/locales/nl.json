@@ -27,6 +27,7 @@
   "AlertMessageTextShortcutValidationError": "%@ is al in gebruik",
   "AppRunning.Body": "Open de instellingen via het Split-pictogram in de %@.",
   "AppRunning.MenuBar": "menubalk",
+  "AppRunning.OpenSettings": "Instellingen openen",
   "AppRunning.Title": "Split is actief",
   "AppRunning.Tray": "systeemlade",
   "ApplicationRefused.Body": "Een app die is bijgewerkt terwijl hij open was, kan het verplaatsen van vensters blokkeren tot hij opnieuw wordt geopend. Opnieuw openen lost het meteen op.\n\nAfhankelijk van de instellingen van %1$@ komen geopende vensters en tabbladen mogelijk niet terug.",

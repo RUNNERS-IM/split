@@ -27,6 +27,7 @@
   "AlertMessageTextShortcutValidationError": "%@ sudah digunakan",
   "AppRunning.Body": "Buka pengaturan dari ikon Split di %@.",
   "AppRunning.MenuBar": "bilah menu",
+  "AppRunning.OpenSettings": "Buka pengaturan",
   "AppRunning.Title": "Split sedang berjalan",
   "AppRunning.Tray": "baki sistem",
   "ApplicationRefused.Body": "App yang diperbarui saat sedang terbuka dapat memblokir pemindahan jendela sampai dibuka ulang. Membukanya ulang langsung memperbaikinya.\n\nTergantung pengaturan %1$@, jendela dan tab yang terbuka mungkin tidak kembali.",

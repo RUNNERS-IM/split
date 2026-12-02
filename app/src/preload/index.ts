@@ -56,9 +56,18 @@ const api: SplitApi = {
   panelRun: (id) => ipcRenderer.invoke('panel:run', id),
   panelChoose: (chosen) => ipcRenderer.invoke('panel:choose', chosen),
   panelSettings: (tab, signIn) => ipcRenderer.invoke('panel:settings', tab, signIn),
+  panelAccountMenu: (open) => ipcRenderer.invoke('panel:accountMenu', open),
   panelFit: (height) => ipcRenderer.send('panel:fit', height),
   panelClose: () => ipcRenderer.send('panel:close'),
   onPanelShown: (listener) => listen<PanelView>('panel:shown', listener)
 }
 
 contextBridge.exposeInMainWorld('split', api)
+
+contextBridge.exposeInMainWorld('splitToast', {
+  view: () => ipcRenderer.invoke('toast:view'),
+  measure: (height: number) => ipcRenderer.send('toast:measure', height),
+  hover: (paused: boolean) => ipcRenderer.send('toast:hover', paused),
+  dismiss: () => ipcRenderer.send('toast:dismiss'),
+  action: () => ipcRenderer.send('toast:action')
+})

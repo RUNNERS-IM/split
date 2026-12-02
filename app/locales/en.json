@@ -27,6 +27,7 @@
   "AlertMessageTextShortcutValidationError": "%@ is already in use",
   "AppRunning.Body": "Open settings from the Split icon in the %@.",
   "AppRunning.MenuBar": "menu bar",
+  "AppRunning.OpenSettings": "Open settings",
   "AppRunning.Title": "Split is running",
   "AppRunning.Tray": "system tray",
   "ApplicationRefused.Body": "An app that was updated while open can block window moves until it is opened again. Reopening it fixes this right away.\n\nWindows and tabs that were open may not come back, depending on the settings of %1$@.",

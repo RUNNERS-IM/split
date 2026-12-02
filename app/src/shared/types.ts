@@ -1,3 +1,4 @@
+import type { ToastView } from '../main/runners/toast'
 // What the main process and the pages (settings, overlay, shortcut list, about) send each other.
 // The preload script exposes `SplitApi` as `window.split`; every shape here crosses that bridge.
 
@@ -196,7 +197,7 @@ export type PanelItem =
 export type PanelView = {
   items: PanelItem[]
   /** The line on top: who is signed in and how the phone connection stands, with its two words in the chosen language. */
-  account: ViewState['phone'] & { signInLine: string; connecting: string }
+  account: ViewState['phone'] & { signInLine: string; connecting: string; locale: string }
 }
 
 export type SplitApi = {
@@ -263,6 +264,9 @@ export type SplitApi = {
   panelChoose(chosen: string): Promise<void>
   /** Closes the panel and opens Settings: ⌘,, or the account line on the Account tab. */
   panelSettings(tab?: 'account', signIn?: boolean): Promise<void>
+  panelAccountMenu(
+    open: boolean
+  ): Promise<{ side: 'left' | 'right'; offset: number; submenuWidth: number } | null>
   panelFit(height: number): void
   panelClose(): void
   /** The panel was opened again: fold everything and read the items anew. */
@@ -273,5 +277,12 @@ declare global {
   // oxlint-disable-next-line typescript/consistent-type-definitions -- adding to the global Window needs an interface
   interface Window {
     split: SplitApi
+    splitToast: {
+      view: () => Promise<ToastView & { locale: string }>
+      measure: (height: number) => void
+      hover: (paused: boolean) => void
+      dismiss: () => void
+      action: () => void
+    }
   }
 }

@@ -27,6 +27,7 @@
   "AlertMessageTextShortcutValidationError": "%@ ถูกใช้งานอยู่แล้ว",
   "AppRunning.Body": "เปิดการตั้งค่าได้จากไอคอน Split ใน%@",
   "AppRunning.MenuBar": "แถบเมนู",
+  "AppRunning.OpenSettings": "เปิดการตั้งค่า",
   "AppRunning.Title": "Split กำลังทำงาน",
   "AppRunning.Tray": "ถาดระบบ",
   "ApplicationRefused.Body": "แอปที่อัปเดตขณะเปิดอยู่อาจไม่ให้ย้ายหน้าต่างจนกว่าจะเปิดใหม่ เปิดใหม่แล้วจะใช้ได้ทันที\n\nหน้าต่างและแท็บที่เปิดไว้อาจไม่กลับมา ขึ้นอยู่กับการตั้งค่าของ %1$@",

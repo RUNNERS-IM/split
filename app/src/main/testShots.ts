@@ -18,7 +18,7 @@ export type SplitScreens = {
   /** Shows the guide's "ready" view, as when permission arrives. */
   showGuideGranted(): void
   showDisplayNotice(): void
-  /** The note a shortcut shows on an app that refuses window moves, once its reopen alert was put off. */
+  showRunningNotice(): void
   showRefusedNotice(): void
   openSheet(): void
   /** Signs in to the test server (SPLIT_API_URL) as kim@example.com; returns the sign-in problem, or null. */
@@ -243,13 +243,23 @@ async function popupScenes(pass: TestShotPass, screens: SplitScreens) {
 
   screens.showRefusedNotice()
   await pass.wait(700)
-  const refused = windowOf('overlay')
+  const refused = windowOf('toast')
   if (refused) {
     await pass.shot(refused, 'popups', '창-이동-거부-알림')
   } else {
     pass.note('창 이동 거부 알림 없음')
   }
-  hideFeedback()
+  await closeWindowOf('toast')
+
+  screens.showRunningNotice()
+  await pass.wait(700)
+  const running = windowOf('toast')
+  if (running) {
+    await pass.shot(running, 'popups', 'Split-켜짐-알림')
+  } else {
+    pass.note('Split 켜짐 알림 없음')
+  }
+  await closeWindowOf('toast')
 }
 
 async function accountScenes(pass: TestShotPass, screens: SplitScreens) {
