@@ -30,6 +30,10 @@ async function ready(page: string, selector: string) {
 }
 
 export async function splitTestVideos(pass: TestShotPass, notice: () => void) {
+  const theme = process.env.RUNNERS_TEST_VIDEO_THEME
+  if (theme && theme !== pass.theme) {
+    return
+  }
   const only = process.env.RUNNERS_TEST_VIDEO_SCENES?.split(',')
   for (const name of ['layouts', 'save', 'displays'] as const) {
     if (only && !only.includes(name)) {
@@ -54,7 +58,8 @@ export async function splitTestVideos(pass: TestShotPass, notice: () => void) {
         const contents = panel.webContents
         const key = await contents.insertCSS(`
           html { background: ${backdrop} !important; }
-          .panel { background: var(--rm-bg, Canvas); width: 300px; margin: auto; zoom: 0.92; }
+          .panel { background: ${pass.theme === 'dark' ? '#27272b' : '#ffffff'}; width: 300px; margin: auto; zoom: 0.92; }
+          ${pass.theme === 'dark' ? ".rm-item[aria-selected='true'] { background: #183a65; }" : ''}
           .chip[data-shot-hover] { background: var(--rm-hover); box-shadow: inset 0 0 0 2px #4b91ff; }
         `)
         try {
