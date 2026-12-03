@@ -97,6 +97,8 @@
   "LaunchAtLoginHintLinux": "Split mulai sendiri saat Anda masuk ke komputer ini.",
   "LayoutDelete": "Hapus Tata Letak Tersimpan",
   "LayoutDisplays": "Layar",
+  "LayoutDemoBuiltInDisplay": "Layar Retina Internal",
+  "LayoutDemoExternalDisplay": "Layar Eksternal %d",
   "LayoutSave": "Simpan Tata Letak Sekarang…",
   "LayoutSaveAuto": "Muat otomatis saat layar-layar ini tersambung",
   "LayoutSaveButton": "Simpan",

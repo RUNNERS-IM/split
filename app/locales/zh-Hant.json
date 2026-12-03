@@ -97,6 +97,8 @@
   "LaunchAtLoginHintLinux": "登入這台電腦時，Split 會自動啟動。",
   "LayoutDelete": "刪除已儲存的佈局",
   "LayoutDisplays": "顯示器",
+  "LayoutDemoBuiltInDisplay": "內建 Retina 顯示器",
+  "LayoutDemoExternalDisplay": "外接顯示器 %d",
   "LayoutSave": "儲存目前佈局⋯",
   "LayoutSaveAuto": "連接這些顯示器時自動載入",
   "LayoutSaveButton": "儲存",

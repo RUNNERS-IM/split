@@ -103,6 +103,8 @@
   "LaunchAtLoginHintLinux": "Split запускается сам, когда Вы входите в систему на этом компьютере.",
   "LayoutDelete": "Удалить сохранённую раскладку",
   "LayoutDisplays": "Мониторы",
+  "LayoutDemoBuiltInDisplay": "Встроенный дисплей Retina",
+  "LayoutDemoExternalDisplay": "Внешний дисплей %d",
   "LayoutSave": "Сохранить текущую раскладку…",
   "LayoutSaveAuto": "Загружать автоматически при подключении этих мониторов",
   "LayoutSaveButton": "Сохранить",

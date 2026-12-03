@@ -100,6 +100,8 @@
   "LaunchAtLoginHintLinux": "Split démarre automatiquement lorsque vous vous connectez à cet ordinateur.",
   "LayoutDelete": "Supprimer une disposition enregistrée",
   "LayoutDisplays": "Écrans",
+  "LayoutDemoBuiltInDisplay": "Écran Retina intégré",
+  "LayoutDemoExternalDisplay": "Écran externe %d",
   "LayoutSave": "Enregistrer la disposition actuelle…",
   "LayoutSaveAuto": "Charger automatiquement quand ces écrans sont connectés",
   "LayoutSaveButton": "Enregistrer",
