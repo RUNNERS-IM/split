@@ -80,6 +80,7 @@ export type LayoutOptions = {
   moved: (before: Move[], count: number) => void
   /** Whether this build may start other apps, for layouts saved with "open closed apps". */
   canOpenApps: boolean
+  demo?: boolean
 }
 
 let options: LayoutOptions | null = null
@@ -940,9 +941,9 @@ export function layoutPanel(): LayoutPanel {
   const list = layouts()
   const cells = (fractions: Fraction[]) => fractions.map((f) => [f.x, f.y, f.width, f.height])
   // The monitor under the mouse is picked first, as in the macOS app.
-  const cursor = screen.getCursorScreenPoint()
+  const cursor = need().demo ? null : screen.getCursorScreenPoint()
   const underMouse =
-    screens.find((s) => contains(s.frame, cursor.x, cursor.y)) ??
+    (cursor ? screens.find((s) => contains(s.frame, cursor.x, cursor.y)) : undefined) ??
     screens.find((s) => s.primary) ??
     screens[0]
   const picture = (name: string) => menuPicture(name).toPNG({ scaleFactor: 2 }).toString('base64')

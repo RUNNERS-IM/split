@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import type { TestShotPass } from './runners/test-shots'
-import { askToSaveLayout } from './layouts'
+import { askToSaveLayout, removeLayout } from './layouts'
 import { hideFeedback } from './overlay'
 import { t } from './i18n'
 
@@ -30,7 +30,11 @@ async function ready(page: string, selector: string) {
 }
 
 export async function splitTestVideos(pass: TestShotPass, notice: () => void) {
+  const only = process.env.RUNNERS_TEST_VIDEO_SCENES?.split(',')
   for (const name of ['layouts', 'save', 'displays'] as const) {
+    if (only && !only.includes(name)) {
+      continue
+    }
     const folder = process.env.RUNNERS_TEST_WALLPAPERS
     if (!folder) {
       pass.fail('video', name, '예시 배경 폴더 RUNNERS_TEST_WALLPAPERS가 필요합니다')
@@ -130,6 +134,7 @@ export async function splitTestVideos(pass: TestShotPass, notice: () => void) {
                 )
                 const layout = await Promise.race([saved, pause(500, null, { signal })])
                 if (!layout) throw new Error('예시 배치가 저장되지 않았습니다')
+                removeLayout(layout.id)
                 await contents.insertCSS(
                   '.dialog.layout { opacity: 0; transition: opacity .2s ease; }'
                 )

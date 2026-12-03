@@ -1468,6 +1468,7 @@ function start(): void {
       engine.rememberArrangement(before)
       recordSoon()
     },
+    demo: Boolean(testShots),
     canOpenApps: !testShots && process.platform === 'darwin' && !STORE
   })
   const displaySnapshot = () => {
