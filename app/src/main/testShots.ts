@@ -363,7 +363,15 @@ async function mainScenes(pass: TestShotPass, screens: SplitScreens) {
 export async function runSplitTestShots(config: TestShotsConfig, screens: SplitScreens) {
   await runTestShots({
     config,
-    app,
+    app: {
+      getVersion: () => app.getVersion(),
+      quit() {
+        for (const window of BrowserWindow.getAllWindows()) {
+          window.destroy()
+        }
+        app.exit(0)
+      }
+    },
     nativeTheme,
     settleMs: 500,
     async setLanguage(lang) {
