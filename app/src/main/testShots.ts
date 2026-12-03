@@ -10,6 +10,7 @@ import { askUpdate, hideFeedback, hideSheet } from './overlay.ts'
 import { askToSaveLayout } from './layouts.ts'
 import { hidePanel, showPanelAtPointer } from './trayPanel.ts'
 import { releaseNoteLines } from './runners/release-notes.ts'
+import { splitTestVideos } from './test-shot-videos.ts'
 import { runTestShots, type TestShotPass, type TestShotsConfig } from './runners/test-shots.ts'
 
 export type SplitScreens = {
@@ -374,6 +375,12 @@ export async function runSplitTestShots(config: TestShotsConfig, screens: SplitS
       screens.languageChanged()
     },
     async scenes(pass) {
+      if (pass.wants('video')) {
+        await splitTestVideos(pass, screens.showDisplayNotice)
+        if (config.scopes.length === 1) {
+          return
+        }
+      }
       // Every group runs even when it is not chosen, so a screen keeps its number; pass.shot skips the photo.
       await settingsScenes(pass, screens)
       await menuScenes(pass)

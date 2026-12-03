@@ -53,6 +53,7 @@ type NativeWindow = {
   title?: string
 }
 type NativeScreen = {
+  name?: string
   frame: NativeRect
   workArea: NativeRect
   scale: number
@@ -252,6 +253,9 @@ function displayIdOf(nativeScreen: NativeScreen): string {
 }
 
 function displayNameOf(nativeScreen: NativeScreen): string {
+  if (nativeScreen.name) {
+    return nativeScreen.name
+  }
   const f = nativeScreen.frame
   const display = screen.getDisplayMatching({
     x: Math.round(f.x),
