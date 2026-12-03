@@ -1041,7 +1041,10 @@ let answerSave: ((answer: LayoutSaveAnswer) => void) | null = null
  * layout. Resolves with the saved layout, or null for Cancel. A second call while the window is
  * open only brings it forward. Its look is in src/renderer/layout/layout.css.
  */
-export function askToSaveLayout(): Promise<SavedLayout | null> {
+export function askToSaveLayout(shotSize?: {
+  width: number
+  height: number
+}): Promise<SavedLayout | null> {
   if (isMac) {
     app.focus({ steal: true })
   }
@@ -1076,10 +1079,10 @@ export function askToSaveLayout(): Promise<SavedLayout | null> {
     save: t('LayoutSaveButton'),
     cancel: t('LayoutSaveCancel')
   }
-  const width = 400
+  const width = shotSize?.width ?? 400
   const window = new BrowserWindow({
     width,
-    height: 300,
+    height: shotSize?.height ?? 300,
     useContentSize: true,
     show: false,
     resizable: false,
@@ -1115,6 +1118,9 @@ export function askToSaveLayout(): Promise<SavedLayout | null> {
       answerSave?.(null)
     })
     window.webContents.once('did-finish-load', () => {
+      if (shotSize) {
+        return
+      }
       const measure = 'Math.ceil(document.documentElement.scrollHeight)'
       void window.webContents
         .executeJavaScript(measure)

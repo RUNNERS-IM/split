@@ -80,7 +80,7 @@ export async function splitTestVideos(pass: TestShotPass, notice: () => void) {
           await contents.removeInsertedCSS(key)
         }
       } else if (name === 'save') {
-        const saved = askToSaveLayout()
+        const saved = askToSaveLayout(size)
         const window = await ready('layout', '.layout-fields input')
         const contents = window.webContents
         window.setContentSize(size.width, size.height)
