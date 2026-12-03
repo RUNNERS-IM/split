@@ -297,12 +297,29 @@ function sameSet(a: readonly string[], b: Iterable<string>): boolean {
 // Saved layouts
 
 let saved: SavedLayout[] | null = null
+let demoSaved: SavedLayout[] | null = null
+
+/** Each save scene has its own empty list. It never loads or writes Layouts.json. */
+export async function withDemoLayoutStorage<T>(scene: () => Promise<T>): Promise<T> {
+  if (!need().demo || demoSaved) {
+    throw new Error('독립된 예시 배치 저장소를 열 수 없습니다')
+  }
+  demoSaved = []
+  try {
+    return await scene()
+  } finally {
+    demoSaved = null
+  }
+}
 
 function layoutsFile(): string {
   return join(app.getPath('userData'), 'Layouts.json')
 }
 
 function load(): SavedLayout[] {
+  if (demoSaved) {
+    return demoSaved
+  }
   if (saved) {
     return saved
   }
@@ -328,6 +345,9 @@ function load(): SavedLayout[] {
 }
 
 function write(): void {
+  if (demoSaved) {
+    return
+  }
   const file = layoutsFile()
   mkdirSync(dirname(file), { recursive: true })
   // Why: writing next to the file and renaming means a crash mid-write never leaves half a file.

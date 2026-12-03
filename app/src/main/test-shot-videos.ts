@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import type { TestShotPass } from './runners/test-shots'
-import { askToSaveLayout, removeLayout } from './layouts'
+import { askToSaveLayout, withDemoLayoutStorage } from './layouts'
 import { hideFeedback } from './overlay'
 import { t } from './i18n'
 
@@ -89,69 +89,53 @@ export async function splitTestVideos(pass: TestShotPass, notice: () => void) {
           await contents.removeInsertedCSS(key)
         }
       } else if (name === 'save') {
-        const saved = askToSaveLayout(size)
-        const window = await ready('layout', '.layout-fields input')
-        const contents = window.webContents
-        window.setContentSize(size.width, size.height)
-        const keepOpen = (event: Electron.Event) => event.preventDefault()
-        window.on('close', keepOpen)
-        try {
-          await contents.insertCSS(`
-            html { background: ${backdrop} !important; }
-            body { background: transparent !important; }
-            .dialog.layout { margin: 24px auto; max-width: 350px; border-radius: 14px; background: var(--rw-window-bg); box-shadow: 0 12px 30px #0005; transition: opacity .16s ease; }
-            .dialog.layout[data-shot-closed] { opacity: 0; }
-            #test-shot-save { position:fixed; top:24px; left:20px; }
-          `)
-          await contents.executeJavaScript(`(() => {
-            document.querySelector('.dialog.layout').dataset.shotClosed = ''
-            const button = document.createElement('button')
-            button.id = 'test-shot-save'
-            button.className = 'rw-button'
-            button.textContent = ${JSON.stringify(t('LayoutSave'))}
-            button.onclick = () => {
-              delete document.querySelector('.dialog.layout').dataset.shotClosed
-              button.hidden = true
+        await withDemoLayoutStorage(async () => {
+          const saved = askToSaveLayout(size)
+          const window = await ready('layout', '.layout-fields input')
+          const contents = window.webContents
+          const keepOpen = (event: Electron.Event) => event.preventDefault()
+          window.on('close', keepOpen)
+          try {
+            await contents.insertCSS(`
+              html { background: ${backdrop} !important; }
+              body { background: transparent !important; }
+              .dialog.layout { margin: 24px auto; max-width: 350px; border-radius: 14px; background: var(--rw-window-bg); box-shadow: 0 12px 30px #0005; transition: opacity .16s ease; }
+            `)
+            const expectedName = t('LayoutSaveDefaultName', 1)
+            const nameAtStart = await contents.executeJavaScript(`(() => {
+              const field = document.querySelector('.layout-fields input');
+              field.focus();
+              field.select();
+              return field.value;
+            })()`)
+            if (nameAtStart !== expectedName) {
+              throw new Error(`촬영 시작 배치 이름이 다릅니다: ${nameAtStart}`)
             }
-            document.body.append(button)
-          })()`)
-          await pass.video(window, name, {
-            durationMs: 3600,
-            posterMs: 1900,
-            async play(signal) {
-              try {
-                await pause(420, undefined, { signal })
-                await contents.executeJavaScript(
-                  "document.getElementById('test-shot-save').click()"
-                )
-                const field = await contents.executeJavaScript(`(() => {
-                  const field = document.querySelector('.layout-fields input');
-                  const name = field.value.replace(/\\d+$/, '1');
-                  field.focus();
-                  field.select();
-                  return name;
-                })()`)
-                await pause(650, undefined, { signal })
-                await contents.insertText(field)
-                await pause(1400, undefined, { signal })
-                await contents.executeJavaScript(
-                  `document.querySelector('.layout button.default')?.click()`
-                )
-                const layout = await Promise.race([saved, pause(500, null, { signal })])
-                if (!layout) throw new Error('예시 배치가 저장되지 않았습니다')
-                removeLayout(layout.id)
-                await contents.insertCSS(
-                  '.dialog.layout { opacity: 0; transition: opacity .2s ease; }'
-                )
-              } catch (error) {
-                if (!signal.aborted) throw error
+            await pause(220)
+            await pass.video(window, name, {
+              durationMs: 3600,
+              posterMs: 1900,
+              async play(signal) {
+                try {
+                  await pause(2250, undefined, { signal })
+                  await contents.executeJavaScript(
+                    "document.querySelector('.layout button.default')?.click()"
+                  )
+                  const layout = await Promise.race([saved, pause(500, null, { signal })])
+                  if (layout?.name !== expectedName) {
+                    throw new Error('배치 1이 예시 저장소에 저장되지 않았습니다')
+                  }
+                  await contents.insertCSS('.dialog.layout { opacity: 0; }')
+                } catch (error) {
+                  if (!signal.aborted) throw error
+                }
               }
-            }
-          })
-        } finally {
-          window.removeListener('close', keepOpen)
-          window.destroy()
-        }
+            })
+          } finally {
+            window.removeListener('close', keepOpen)
+            window.destroy()
+          }
+        })
       } else {
         notice()
         const window = await ready('overlay', 'body')
