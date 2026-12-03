@@ -4,11 +4,13 @@
 // front). Checked 2026-11-05 with Electron 43: the panel is focused while the front app stays the same.
 import { BrowserWindow, ipcMain, screen, type Tray } from 'electron'
 import { convertTemplate, macShortcut, type TemplateItem } from '../core/panelItems.ts'
+import { readTestShots } from './runners/test-shots'
 import { accountMenuBounds } from './runners/account-menu-bounds'
 import type { PanelView, SettingsTab } from '../shared/types'
 
 // Why: the same width as Monitor's and Prompt's panels.
 const WIDTH = 300
+const videoShot = readTestShots()?.scopes.includes('video') ?? false
 /** Space between the menu bar and the panel, and kept free at the bottom of the screen. */
 const GAP = 4
 // Why: the click that opens the panel can also send it a focus-lost event right away.
@@ -108,6 +110,7 @@ export function setupTrayPanel(from: PanelSource): void {
   })
   ipcMain.on('panel:fit', (event, height: number) => {
     if (
+      videoShot ||
       !panel ||
       BrowserWindow.fromWebContents(event.sender) !== panel ||
       !Number.isFinite(height) ||

@@ -97,6 +97,8 @@
   "LaunchAtLoginHintLinux": "Split tự khởi động khi bạn đăng nhập vào máy tính này.",
   "LayoutDelete": "Xóa bố cục đã lưu",
   "LayoutDisplays": "Màn hình",
+  "LayoutDemoBuiltInDisplay": "Màn hình Retina Tích hợp",
+  "LayoutDemoExternalDisplay": "Màn hình ngoài %d",
   "LayoutSave": "Lưu bố cục hiện tại…",
   "LayoutSaveAuto": "Tự động tải khi cắm các màn hình này",
   "LayoutSaveButton": "Lưu",
