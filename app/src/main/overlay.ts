@@ -414,7 +414,9 @@ const updates = createUpdateWindow({
       fullscreenable: false,
       autoHideMenuBar: true,
       title: t('update.title'),
-      ...(isMac ? { titleBarStyle: 'hidden' as const, acceptFirstMouse: offer.installed === true } : {}),
+      ...(isMac
+        ? { titleBarStyle: 'hidden' as const, acceptFirstMouse: offer.installed === true }
+        : {}),
       webPreferences: { preload: preloadPath, contextIsolation: true, sandbox: true }
     })
     updateWindow = window
