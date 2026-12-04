@@ -402,7 +402,7 @@ const updates = createUpdateWindow({
       app.focus({ steal: true })
     }
   },
-  create: () => {
+  create: (offer) => {
     const window = new BrowserWindow({
       width: UPDATE_WIDTH,
       height: 270,
@@ -414,7 +414,9 @@ const updates = createUpdateWindow({
       fullscreenable: false,
       autoHideMenuBar: true,
       title: t('update.title'),
-      ...(isMac ? { titleBarStyle: 'hidden' as const } : {}),
+      ...(isMac
+        ? { titleBarStyle: 'hidden' as const, acceptFirstMouse: offer.installed === true }
+        : {}),
       webPreferences: { preload: preloadPath, contextIsolation: true, sandbox: true }
     })
     updateWindow = window
