@@ -43,7 +43,12 @@ export function startUpdater(autoUpdate: () => boolean): void {
     return
   }
   if (process.platform === 'win32' && app.isPackaged) {
-    guardWindowsUpdater(updater.autoUpdater, { app: 'im.runners.Split', channel: 'stable', arch: process.arch, publicKeys: windowsUpdateKeys })
+    guardWindowsUpdater(updater.autoUpdater, {
+      app: 'im.runners.Split',
+      channel: 'stable',
+      arch: process.arch,
+      publicKeys: windowsUpdateKeys
+    })
   }
   updates = createUpdates({
     isPackaged: app.isPackaged,
