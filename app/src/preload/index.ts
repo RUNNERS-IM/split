@@ -64,6 +64,27 @@ const api: SplitApi = {
 
 contextBridge.exposeInMainWorld('split', api)
 
+/*
+ * Every page's html lang follows the app language. The shared font list picks the Korean, Japanese
+ * or Chinese font first by lang, so a page left at lang="en" draws Japanese or Chinese Han
+ * characters in a Korean font on Windows.
+ */
+let locale: string | null = null
+function applyLocale(): void {
+  if (locale !== null && document.documentElement) {
+    document.documentElement.lang = locale
+  }
+}
+window.addEventListener('DOMContentLoaded', applyLocale)
+void ipcRenderer.invoke('state:get').then((state: ViewState) => {
+  locale = state.locale
+  applyLocale()
+})
+ipcRenderer.on('state:changed', (_event: IpcRendererEvent, state: ViewState) => {
+  locale = state.locale
+  applyLocale()
+})
+
 contextBridge.exposeInMainWorld('splitToast', {
   view: () => ipcRenderer.invoke('toast:view'),
   measure: (height: number) => ipcRenderer.send('toast:measure', height),

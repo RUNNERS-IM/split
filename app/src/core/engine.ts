@@ -175,6 +175,34 @@ function neighbourScreen(
   return ordered[next] ?? null
 }
 
+/** The half and corner shortcuts, whose repeated press goes through the five sizes. */
+const CYCLES: ReadonlySet<Action> = new Set([
+  Action.MoveToLeftHalf,
+  Action.MoveToRightHalf,
+  Action.MoveToTopHalf,
+  Action.MoveToBottomHalf,
+  Action.MoveToUpperLeft,
+  Action.MoveToUpperRight,
+  Action.MoveToLowerLeft,
+  Action.MoveToLowerRight
+])
+
+/** The app kept the window wider or taller than `sent` but on the same edge, because it cannot get that small. */
+function grewFrom(actual: Rect, sent: Rect): boolean {
+  const near = (a: number, b: number): boolean => Math.abs(a - b) <= 2
+  const wider =
+    actual.width > sent.width + 2 &&
+    near(actual.y, sent.y) &&
+    near(actual.height, sent.height) &&
+    (near(actual.x, sent.x) || near(actual.maxX(), sent.maxX()))
+  const taller =
+    actual.height > sent.height + 2 &&
+    near(actual.x, sent.x) &&
+    near(actual.width, sent.width) &&
+    (near(actual.y, sent.y) || near(actual.maxY(), sent.maxY()))
+  return wider || taller
+}
+
 export class Engine {
   private readonly histories = new Map<string, History>()
   /** Window → (rect before full screen, full screen rect), so pressing full screen again restores it. */
@@ -185,6 +213,12 @@ export class Engine {
    * the rect without the gap.
    */
   private readonly gapless = new Map<number, [Rect, Rect]>()
+  /**
+   * Window → the half or corner shortcut last used on it, the rect sent and the step it stands for.
+   * An app that cannot get that small (Finder at a quarter of the screen) keeps a wider window, so
+   * the next press goes on from the step that was asked for instead of back to the half.
+   */
+  private readonly lastCycle = new Map<number, { action: Action; sent: Rect; step: Rect }>()
   /** Where each window of the last auto-arrange was before, so one undo puts all of them back. */
   private lastArrangement: Move[] = []
 
@@ -270,6 +304,8 @@ export class Engine {
     }
 
     let windowRect = active.rect
+    const last = this.lastCycle.get(active.id)
+    this.lastCycle.delete(active.id)
     const gapless = this.gapless.get(active.id)
     this.gapless.delete(active.id)
     if (gapless !== undefined) {
@@ -277,6 +313,10 @@ export class Engine {
       if (roughlyEqual(windowRect, withGap)) {
         windowRect = withoutGap
       }
+    }
+
+    if (last !== undefined && last.action === action && grewFrom(active.rect, last.sent)) {
+      windowRect = last.step
     }
 
     let target: Rect | null
@@ -292,12 +332,16 @@ export class Engine {
       return failed()
     }
     const pixels = gap * destination.scale
+    const step = target
     if (pixels > 0 && usesGap(action)) {
       const withoutGap = target
       target = rectWithGap(target, destination.workArea, pixels)
       this.gapless.set(active.id, [target, withoutGap])
     }
     target = target.rounded()
+    if (CYCLES.has(action)) {
+      this.lastCycle.set(active.id, { action, sent: target, step })
+    }
     const item: Move = { id: active.id, rect: target }
     history.add(item)
     if (action === Action.MoveToFullscreen) {
