@@ -142,15 +142,13 @@ export function cycleStep(
     default:
       return null
   }
-  const regular = [
+  const steps = [
+    { ratio: 1 / 4, label: '1/4' },
     { ratio: 1 / 3, label: '1/3' },
     { ratio: 1 / 2, label: null },
-    { ratio: 2 / 3, label: '2/3' }
+    { ratio: 2 / 3, label: '2/3' },
+    { ratio: 3 / 4, label: '3/4' }
   ] as const
-  const horizontal = action === Action.MoveToLeftHalf || action === Action.MoveToRightHalf
-  const steps = horizontal
-    ? ([{ ratio: 1 / 4, label: '1/4' }, ...regular, { ratio: 3 / 4, label: '3/4' }] as const)
-    : regular
   return steps.reduce((best, step) =>
     Math.abs(share - step.ratio) < Math.abs(share - best.ratio) ? step : best
   ).label
