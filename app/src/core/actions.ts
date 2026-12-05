@@ -124,7 +124,7 @@ export function cycleStep(
   action: Action,
   rect: { width: number; height: number },
   workArea: { width: number; height: number }
-): '2/3' | '3/4' | '1/3' | '1/4' | null {
+): '1/5' | '2/5' | '3/5' | '4/5' | null {
   let share: number
   switch (action) {
     case Action.MoveToTopHalf:
@@ -143,11 +143,11 @@ export function cycleStep(
       return null
   }
   const steps = [
-    { ratio: 1 / 4, label: '1/4' },
-    { ratio: 1 / 3, label: '1/3' },
+    { ratio: 1 / 5, label: '1/5' },
+    { ratio: 2 / 5, label: '2/5' },
     { ratio: 1 / 2, label: null },
-    { ratio: 2 / 3, label: '2/3' },
-    { ratio: 3 / 4, label: '3/4' }
+    { ratio: 3 / 5, label: '3/5' },
+    { ratio: 4 / 5, label: '4/5' }
   ] as const
   return steps.reduce((best, step) =>
     Math.abs(share - step.ratio) < Math.abs(share - best.ratio) ? step : best
