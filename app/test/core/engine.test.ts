@@ -32,8 +32,8 @@ test('left and right halves cycle through five widths and keep their edge with a
   const area = screen(0, true).workArea
   for (const action of [Action.MoveToLeftHalf, Action.MoveToRightHalf]) {
     let rect = new Rect(100, 100, 800, 600)
-    const widths = [952, 1144, 1528, 376, 760, 952]
-    const labels = [null, '3/5', '4/5', '1/5', '2/5', null]
+    const widths = [952, 1192, 1432, 472, 712, 952]
+    const labels = [null, '5/8', '3/4', '1/4', '3/8', null]
     for (const [turn, width] of widths.entries()) {
       rect = engine.plan(action, snapshot(rect), 16).moves[0]!.rect
       const x = action === Action.MoveToLeftHalf ? 0 : area.width - width
@@ -60,23 +60,23 @@ test('the label names each turn of the top, bottom and corner cycles', () => {
       rect = engine.plan(action, snapshot(rect), 16).moves[0]!.rect
       steps.push(cycleStep(action, rect, area))
     }
-    assert.deepEqual(steps, [null, '3/5', '4/5', '1/5', '2/5', null], action)
+    assert.deepEqual(steps, [null, '5/8', '3/4', '1/4', '3/8', null], action)
   }
   assert.equal(cycleStep(Action.MoveToCenter, new Rect(0, 0, 480, 260), area), null)
 })
 
-test('an app that cannot get as small as a fifth still goes on to two fifths', () => {
+test('an app that cannot get as small as a quarter still goes on to three eighths', () => {
   const engine = new Engine()
   for (const action of [Action.MoveToLeftHalf, Action.MoveToRightHalf, Action.MoveToUpperLeft]) {
     let rect = new Rect(100, 100, 800, 600)
     for (let turn = 0; turn < 4; turn += 1) {
       rect = engine.plan(action, snapshot(rect), 16).moves[0]!.rect
     }
-    // The fourth press asked for a fifth; the app keeps the window 600 points wide instead.
+    // The fourth press asked for a quarter; the app keeps the window 600 points wide instead.
     const keptRight = action === Action.MoveToRightHalf
     rect = new Rect(keptRight ? rect.maxX() - 600 : rect.x, rect.y, 600, rect.height)
-    const twoFifths = engine.plan(action, snapshot(rect), 16).moves[0]!.rect
-    assert.equal(twoFifths.width, 760, action)
+    const threeEighths = engine.plan(action, snapshot(rect), 16).moves[0]!.rect
+    assert.equal(threeEighths.width, 712, action)
   }
 })
 
