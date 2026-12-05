@@ -1,9 +1,7 @@
 ## 한국어
 
-- Finder 처럼 1/4 크기까지 줄어들지 못하는 앱도, 반 · 모서리 단축키를 거듭 누르면 1/3 을 건너뛰지 않고 이어서 바뀝니다.
-- 일본어 · 중국어 화면에서 한자가 그 말의 글꼴로 보입니다(윈도에서 한국 글꼴로 보이던 것을 고침).
+- 반 · 모서리 단축키를 거듭 누르면 크기가 1/2 → 3/5 → 4/5 → 1/5 → 2/5 순서로, 5등분으로 바뀝니다. 처음 누르면 그대로 1/2 입니다.
 
 ## English
 
-- Apps that cannot shrink to a quarter of the screen, such as Finder, now go on to 1/3 when a half or corner shortcut is pressed again, instead of jumping back to 1/2.
-- Japanese and Chinese screens now draw Han characters in a Japanese or Chinese font (on Windows they used a Korean font).
+- Pressing a half or corner shortcut again now steps through fifths: 1/2 → 3/5 → 4/5 → 1/5 → 2/5. The first press still gives 1/2.
