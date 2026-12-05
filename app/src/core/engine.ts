@@ -215,7 +215,7 @@ export class Engine {
   private readonly gapless = new Map<number, [Rect, Rect]>()
   /**
    * Window → the half or corner shortcut last used on it, the rect sent and the step it stands for.
-   * An app that cannot get that small (Finder at a fifth of the screen) keeps a wider window, so
+   * An app that cannot get that small (Finder at a quarter of the screen) keeps a wider window, so
    * the next press goes on from the step that was asked for instead of back to the half.
    */
   private readonly lastCycle = new Map<number, { action: Action; sent: Rect; step: Rect }>()
