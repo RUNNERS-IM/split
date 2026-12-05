@@ -2,6 +2,8 @@
 // other RUNNERS apps: check once a day and download right away. With the settings switch on (the default) the new
 // version installs once the Mac has had no input for 10 minutes or when Split quits, and the next launch says so once;
 // with it off Split asks before installing (runners-wiki 2026-11-19, 1A 2A). The window is overlay.ts askUpdate.
+import { guardWindowsUpdater } from './windows-update/windows-update-guard'
+import windowsUpdateKeys from './windows-update/public-keys.json'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, dialog, powerMonitor } from 'electron'
@@ -39,6 +41,14 @@ function writeState(change: UpdateState): void {
 export function startUpdater(autoUpdate: () => boolean): void {
   if (!app.isPackaged || updates) {
     return
+  }
+  if (process.platform === 'win32' && app.isPackaged) {
+    guardWindowsUpdater(updater.autoUpdater, {
+      app: 'im.runners.Split',
+      channel: 'stable',
+      arch: process.arch,
+      publicKeys: windowsUpdateKeys
+    })
   }
   updates = createUpdates({
     isPackaged: app.isPackaged,

@@ -32,8 +32,8 @@ test('left and right halves cycle through five widths and keep their edge with a
   const area = screen(0, true).workArea
   for (const action of [Action.MoveToLeftHalf, Action.MoveToRightHalf]) {
     let rect = new Rect(100, 100, 800, 600)
-    const widths = [952, 1272, 1432, 632, 472, 952]
-    const labels = [null, '2/3', '3/4', '1/3', '1/4', null]
+    const widths = [952, 1272, 1432, 472, 632, 952]
+    const labels = [null, '2/3', '3/4', '1/4', '1/3', null]
     for (const [turn, width] of widths.entries()) {
       rect = engine.plan(action, snapshot(rect), 16).moves[0]!.rect
       const x = action === Action.MoveToLeftHalf ? 0 : area.width - width
@@ -43,22 +43,24 @@ test('left and right halves cycle through five widths and keep their edge with a
   }
 })
 
-test('the label names each turn of the half and corner cycle', () => {
+test('the label names each turn of the top, bottom and corner cycles', () => {
   const engine = new Engine()
   const area = screen(0, true).workArea
   for (const action of [
     Action.MoveToTopHalf,
     Action.MoveToBottomHalf,
+    Action.MoveToUpperLeft,
     Action.MoveToUpperRight,
-    Action.MoveToLowerLeft
+    Action.MoveToLowerLeft,
+    Action.MoveToLowerRight
   ]) {
     let rect = new Rect(100, 100, 800, 600)
     const steps = []
-    for (let turn = 0; turn < 3; turn += 1) {
+    for (let turn = 0; turn < 6; turn += 1) {
       rect = engine.plan(action, snapshot(rect), 16).moves[0]!.rect
       steps.push(cycleStep(action, rect, area))
     }
-    assert.deepEqual(steps, [null, '2/3', '1/3'], action)
+    assert.deepEqual(steps, [null, '2/3', '3/4', '1/4', '1/3', null], action)
   }
   assert.equal(cycleStep(Action.MoveToCenter, new Rect(0, 0, 480, 260), area), null)
 })

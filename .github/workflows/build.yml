@@ -17,6 +17,9 @@ on:
         description: "electron-builder 의 OS 인자 (--mac · --win · --linux)"
         type: string
         required: true
+      sign_windows_update:
+        type: boolean
+        default: false
       version:
         type: string
         required: true
@@ -250,6 +253,13 @@ jobs:
           EOF
           xmllint --noout dist.noindex/appcast.xml
           cat dist.noindex/appcast.xml
+
+      - name: 윈도 업데이트 설치 파일 서명
+        if: inputs.os == 'windows' && inputs.sign_windows_update
+        shell: bash
+        env:
+          RUNNERS_UPDATE_SIGNING_KEY: ${{ secrets.RUNNERS_UPDATE_SIGNING_KEY }}
+        run: node --experimental-strip-types src/main/windows-update/sign-windows-update.mjs src/main/windows-update/windows-update-signature.ts dist.noindex src/main/windows-update/public-keys.json im.runners.Split "$VERSION" stable x64
 
       - name: Collect the files
         shell: bash
