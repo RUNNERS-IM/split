@@ -52,7 +52,7 @@ import type {
   SheetPayload,
   ViewState
 } from '../shared/types'
-import { appPath, removeLoginItem, reopenApp, runningPids } from './apps.ts'
+import { appPath, frontPid, removeLoginItem, reopenApp, runningPids } from './apps.ts'
 import { displayChangeLabel, recordSoon, startDisplayWatcher } from './displays.ts'
 import {
   applyShape,
@@ -280,6 +280,8 @@ let settingsWindow: BrowserWindow | null = null
 /** Actions whose keys another app already holds. */
 let failures: Action[] = []
 let refusingApp: string | null = null
+/** The process id of the copy of `refusingApp` that refused, so reopening leaves its other copies alone. */
+let refusingPid: number | null = null
 let pausedUntil: Date | null = null
 /** The shortcuts switch at the top of the tray panel was turned off; they stay off until it is turned on (not kept over a restart). */
 let switchedOff = false
@@ -523,13 +525,21 @@ function setRefusingApp(name: string | null, bundle?: string): void {
     return
   }
   refusingApp = name
+  refusingPid = null
   pushState()
   if (MAC && name && bundle) {
-    if (isChrome(bundle)) {
-      showChromeRefusedNotice(name, bundle)
-    } else {
-      void offerToReopen(name, bundle)
-    }
+    // Why: read before the alert takes the front, so the copy in front is still the one that refused.
+    void frontPid(bundle).then((pid) => {
+      if (refusingApp !== name) {
+        return
+      }
+      refusingPid = pid
+      if (isChrome(bundle)) {
+        showChromeRefusedNotice(name, bundle)
+      } else {
+        void offerToReopen(name, bundle)
+      }
+    })
   }
 }
 
@@ -558,7 +568,7 @@ async function offerToReopen(name: string, bundle: string): Promise<void> {
 }
 
 async function reopenRefusingApp(name: string, bundle: string): Promise<void> {
-  if ((await reopenApp(bundle, native.requestAppQuit)) && refusingApp === name) {
+  if ((await reopenApp(bundle, native.requestAppQuit, refusingPid)) && refusingApp === name) {
     setRefusingApp(null)
   }
 }
