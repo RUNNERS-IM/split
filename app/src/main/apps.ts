@@ -27,6 +27,38 @@ export async function runningPids(bundleId: string): Promise<number[]> {
   }
 }
 
+/**
+ * The process id of the app in front when it has this bundle id, or null. Several copies of one
+ * app can run at once (a second Chrome with its own --user-data-dir for a tool), so the one that
+ * refused is told apart by its process id, not its bundle id.
+ */
+export async function frontPid(bundleId: string): Promise<number | null> {
+  if (process.platform !== 'darwin') {
+    return null
+  }
+  try {
+    const asn = /ASN:0x[0-9a-f]+-0x[0-9a-f]+/i.exec(
+      (await run('/usr/bin/lsappinfo', ['front'])).stdout
+    )?.[0]
+    if (!asn) {
+      return null
+    }
+    const { stdout } = await run('/usr/bin/lsappinfo', [
+      'info',
+      '-only',
+      'pid',
+      '-only',
+      'bundleid',
+      asn
+    ])
+    const pid = Number(/"pid"=(\d+)/.exec(stdout)?.[1])
+    const bundle = /"CFBundleIdentifier"="([^"]+)"/.exec(stdout)?.[1]
+    return pid > 0 && bundle === bundleId ? pid : null
+  } catch {
+    return null
+  }
+}
+
 /** Where the running app with this bundle id is installed, or null when it is not running. */
 export async function appPath(bundleId: string): Promise<string | null> {
   if (process.platform !== 'darwin') {
@@ -83,37 +115,49 @@ const RESTORABLE_CHROMIUM_BUNDLES = new Set([
 /**
  * Quits the app with this bundle id and opens it again. Returns false when it was still running
  * after the wait (for example it asked to save a document), and then it is not opened again.
+ * With `pid`, only that copy of the app is quit; other copies with the same bundle id (a Chrome
+ * a tool started with its own profile) keep running, and the app is opened as a new copy.
  */
 export async function reopenApp(
   bundleId: string,
-  requestQuit?: (pid: number, bundleId: string) => boolean
+  requestQuit?: (pid: number, bundleId: string) => boolean,
+  pid?: number | null
 ): Promise<boolean> {
   if (process.platform !== 'darwin') {
     return false
   }
   const restoreSession = RESTORABLE_CHROMIUM_BUNDLES.has(bundleId)
-  for (const pid of await runningPids(bundleId)) {
+  const running = await runningPids(bundleId)
+  const targets = pid && running.includes(pid) ? [pid] : running
+  for (const target of targets) {
     if (restoreSession) {
-      if (!requestQuit?.(pid, bundleId)) {
+      if (!requestQuit?.(target, bundleId)) {
         return false
       }
       continue
     }
     try {
-      process.kill(pid)
+      process.kill(target)
     } catch {
       // Already gone.
     }
   }
   const until = Date.now() + QUIT_WAIT_MS
-  while ((await runningPids(bundleId)).length > 0) {
+  let others: number[] = []
+  for (;;) {
+    const now = await runningPids(bundleId)
+    if (!targets.some((target) => now.includes(target))) {
+      others = now
+      break
+    }
     if (Date.now() > until) {
       return false
     }
     await new Promise((resolve) => setTimeout(resolve, QUIT_LOOK_MS))
   }
   try {
-    const args = ['-b', bundleId]
+    // Why: with another copy still running, `open -b` only brings that copy to the front.
+    const args = others.length > 0 ? ['-n', '-b', bundleId] : ['-b', bundleId]
     if (restoreSession) {
       args.push('--args', '--restore-last-session')
     }

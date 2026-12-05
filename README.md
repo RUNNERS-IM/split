@@ -70,7 +70,7 @@ On first launch Split opens **System Settings → Privacy & Security → Accessi
 | Undo | ⌥⌘Z |
 | Redo | ⌥⇧⌘Z |
 
-Every half and corner shortcut cycles through 1/2, 3/5, 4/5, 1/5, and 2/5: the first press gives 1/2, then the size grows and wraps round to the smallest. Halves change the width or height, corners change the width. Resizing keeps the window touching the screen edges it already touches.
+Every half and corner shortcut cycles through 1/2, 5/8, 3/4, 1/4, and 3/8: the first press gives 1/2, then the size grows and wraps round to the smallest. Halves change the width or height, corners change the width. Resizing keeps the window touching the screen edges it already touches.
 
 Maximize Height, the two-thirds actions and the four edge moves (keep the size, slide to an edge) have no shortcut at first; give them one in Settings › Shortcuts or pick them from the menu.
 
