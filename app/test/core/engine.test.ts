@@ -65,6 +65,31 @@ test('the label names each turn of the top, bottom and corner cycles', () => {
   assert.equal(cycleStep(Action.MoveToCenter, new Rect(0, 0, 480, 260), area), null)
 })
 
+test('an app that cannot get as small as a quarter still goes on to the third', () => {
+  const engine = new Engine()
+  for (const action of [Action.MoveToLeftHalf, Action.MoveToRightHalf, Action.MoveToUpperLeft]) {
+    let rect = new Rect(100, 100, 800, 600)
+    for (let turn = 0; turn < 4; turn += 1) {
+      rect = engine.plan(action, snapshot(rect), 16).moves[0]!.rect
+    }
+    // The fourth press asked for a quarter; the app keeps the window 600 points wide instead.
+    const keptRight = action === Action.MoveToRightHalf
+    rect = new Rect(keptRight ? rect.maxX() - 600 : rect.x, rect.y, 600, rect.height)
+    const third = engine.plan(action, snapshot(rect), 16).moves[0]!.rect
+    assert.equal(third.width, 632, action)
+  }
+})
+
+test('a window the user resized is not taken for a step the app could not reach', () => {
+  const engine = new Engine()
+  let rect = engine.plan(Action.MoveToLeftHalf, snapshot(new Rect(100, 100, 800, 600)), 16)
+    .moves[0]!.rect
+  rect = engine.plan(Action.MoveToTopHalf, snapshot(rect), 16).moves[0]!.rect
+  rect = new Rect(rect.x, rect.y, rect.width, rect.height + 100)
+  const next = engine.plan(Action.MoveToLeftHalf, snapshot(rect), 16).moves[0]!.rect
+  assert.equal(next.width, 952)
+})
+
 test('fullscreen twice restores', () => {
   const engine = new Engine()
   const start = new Rect(100, 100, 800, 600)
