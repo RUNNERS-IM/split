@@ -59,40 +59,52 @@ function cycle(window: Frame, lined: boolean, half: Frame, ...rest: Frame[]): Fr
 }
 
 const twoThirds = (length: number): number => Math.floor((length * 2) / 3)
-const oneThird = (length: number): number => Math.floor(length / 3)
 const half = (length: number): number => Math.floor(length / 2)
 
-const sideWidths = (width: number, extended: boolean): number[] =>
-  extended
-    ? [twoThirds(width), Math.floor((width * 3) / 4), oneThird(width), Math.floor(width / 4)]
-    : [twoThirds(width), oneThird(width)]
+/**
+ * The sizes a repeated side or corner shortcut goes through, smallest first (user request 12-05:
+ * 1/4 → 1/3 → 1/2 → 2/3 → 3/4 for every side and corner). The first press still gives 1/2, then
+ * the sizes grow and wrap round to the smallest.
+ */
+const SIZES: ((length: number) => number)[] = [
+  (length) => Math.floor(length / 4),
+  (length) => Math.floor(length / 3),
+  half,
+  twoThirds,
+  (length) => Math.floor((length * 3) / 4)
+]
+const FIRST = SIZES.indexOf(half)
 
-/** Same width or height steps for a side or corner that keeps to the left of the screen. */
-function fromLeft(window: Frame, s: Frame, one: Frame, extended = false): Frame {
+/** The lengths after the first press, in the order a repeated shortcut reaches them. */
+const laterLengths = (length: number): number[] =>
+  [...SIZES.slice(FIRST + 1), ...SIZES.slice(0, FIRST)].map((size) => size(length))
+
+/** Same width steps for a side or corner that keeps to the left of the screen. */
+function fromLeft(window: Frame, s: Frame, one: Frame): Frame {
   return cycle(
     window,
     Math.abs(midY(window) - midY(one)) <= NEAR,
     one,
-    ...sideWidths(s.width, extended).map((width) => ({ ...one, width }))
+    ...laterLengths(s.width).map((width) => ({ ...one, width }))
   )
 }
 
 /** The same for one that keeps to the right: the window's right edge stays on the screen's. */
-function fromRight(window: Frame, s: Frame, one: Frame, extended = false): Frame {
+function fromRight(window: Frame, s: Frame, one: Frame): Frame {
   const sized = (width: number): Frame => ({ ...one, width, x: s.x + s.width - width })
   return cycle(
     window,
     Math.abs(midY(window) - midY(one)) <= NEAR,
     one,
-    ...sideWidths(s.width, extended).map(sized)
+    ...laterLengths(s.width).map(sized)
   )
 }
 
 const leftHalf: Calculation = (window, _source, s) =>
-  fromLeft(window, s, { ...s, width: half(s.width) }, true)
+  fromLeft(window, s, { ...s, width: half(s.width) })
 
 const rightHalf: Calculation = (window, _source, s) =>
-  fromRight(window, s, { ...s, width: half(s.width), x: s.x + half(s.width) }, true)
+  fromRight(window, s, { ...s, width: half(s.width), x: s.x + half(s.width) })
 
 const bottomHalf: Calculation = (window, _source, s) => {
   const one = { ...s, height: half(s.height) }
@@ -100,8 +112,7 @@ const bottomHalf: Calculation = (window, _source, s) => {
     window,
     Math.abs(midX(window) - midX(one)) <= NEAR,
     one,
-    { ...one, height: twoThirds(s.height) },
-    { ...one, height: oneThird(s.height) }
+    ...laterLengths(s.height).map((height) => ({ ...one, height }))
   )
 }
 
@@ -112,8 +123,7 @@ const topHalf: Calculation = (window, _source, s) => {
     window,
     Math.abs(midX(window) - midX(one)) <= NEAR,
     one,
-    sized(twoThirds(s.height)),
-    sized(oneThird(s.height))
+    ...laterLengths(s.height).map(sized)
   )
 }
 

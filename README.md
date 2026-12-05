@@ -19,7 +19,7 @@
 
 <table>
 <tr>
-<td colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/shortcuts-en-dark.webp"><img src="https://runners.im/images/apps/split/shortcuts-en-light.webp" alt="The Split shortcut list that appears when you hold ⌥⌘ for a second"></picture><br><b>Never leave the keyboard</b><br>Halves, corners, thirds and the next display are each one shortcut away. Repeat a left or right half shortcut to cycle 1/2 → 2/3 → 3/4 → 1/3 → 1/4, and hold ⌥⌘ for a second to see every shortcut.</td>
+<td colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/shortcuts-en-dark.webp"><img src="https://runners.im/images/apps/split/shortcuts-en-light.webp" alt="The Split shortcut list that appears when you hold ⌥⌘ for a second"></picture><br><b>Never leave the keyboard</b><br>Halves, corners, thirds and the next display are each one shortcut away. Repeat a half or corner shortcut to cycle 1/2 → 2/3 → 3/4 → 1/4 → 1/3, and hold ⌥⌘ for a second to see every shortcut.</td>
 </tr>
 <tr>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/layouts-en-dark.webp"><img src="https://runners.im/images/apps/split/layouts-en-light.webp" alt="The Split menu for picking a display and a layout shape"></picture><br><b>Up to nine windows with one ⌥⌘A</b><br>Arranges the windows on the display to fit how many there are. One ⌥⌘Z puts them all back.</td>
@@ -70,7 +70,7 @@ On first launch Split opens **System Settings → Privacy & Security → Accessi
 | Undo | ⌥⌘Z |
 | Redo | ⌥⇧⌘Z |
 
-Left and right half shortcuts cycle through 1/2, 2/3, 3/4, 1/3, and 1/4. Top and bottom halves and corners cycle through 1/2, 2/3, and 1/3. Resizing keeps the window touching the screen edges it already touches.
+Every half and corner shortcut cycles through 1/2, 2/3, 3/4, 1/4, and 1/3: the first press gives 1/2, then the size grows and wraps round to the smallest. Halves change the width or height, corners change the width. Resizing keeps the window touching the screen edges it already touches.
 
 Maximize Height, the two-thirds actions and the four edge moves (keep the size, slide to an edge) have no shortcut at first; give them one in Settings › Shortcuts or pick them from the menu.
 
