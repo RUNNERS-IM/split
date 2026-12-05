@@ -62,16 +62,16 @@ const twoThirds = (length: number): number => Math.floor((length * 2) / 3)
 const half = (length: number): number => Math.floor(length / 2)
 
 /**
- * The sizes a repeated side or corner shortcut goes through, smallest first (user request 12-05:
- * 1/4 → 1/3 → 1/2 → 2/3 → 3/4 for every side and corner). The first press still gives 1/2, then
- * the sizes grow and wrap round to the smallest.
+ * The sizes a repeated side or corner shortcut goes through, smallest first (user answer 12-05:
+ * fifths, 1/5 → 2/5 → 1/2 → 3/5 → 4/5 for every side and corner). The first press still gives
+ * 1/2, then the sizes grow and wrap round to the smallest.
  */
 const SIZES: ((length: number) => number)[] = [
-  (length) => Math.floor(length / 4),
-  (length) => Math.floor(length / 3),
+  (length) => Math.floor(length / 5),
+  (length) => Math.floor((length * 2) / 5),
   half,
-  twoThirds,
-  (length) => Math.floor((length * 3) / 4)
+  (length) => Math.floor((length * 3) / 5),
+  (length) => Math.floor((length * 4) / 5)
 ]
 const FIRST = SIZES.indexOf(half)
 

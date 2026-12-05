@@ -16,7 +16,7 @@ function calc(action: Action, window: Rect): Rect {
 test('left and right halves cycle 1/2, 2/3, 3/4, then 1/4 and 1/3 from smallest up', () => {
   for (const side of [Action.MoveToLeftHalf, Action.MoveToRightHalf]) {
     let window = new Rect(100, 100, 800, 600)
-    for (const width of [960, 1280, 1440, 480, 640, 960]) {
+    for (const width of [960, 1152, 1536, 384, 768, 960]) {
       window = calc(side, window)
       const x = side === Action.MoveToLeftHalf ? 0 : SCREEN.width - width
       assert.deepEqual(window, new Rect(x, 0, width, 1040))
@@ -27,7 +27,7 @@ test('left and right halves cycle 1/2, 2/3, 3/4, then 1/4 and 1/3 from smallest 
 test('top and bottom halves cycle through the same five heights, keeping their edge', () => {
   for (const side of [Action.MoveToTopHalf, Action.MoveToBottomHalf]) {
     let window = new Rect(100, 100, 800, 600)
-    for (const height of [520, 693, 780, 260, 346, 520]) {
+    for (const height of [520, 624, 832, 208, 416, 520]) {
       window = calc(side, window)
       const y = side === Action.MoveToTopHalf ? 0 : SCREEN.height - height
       assert.deepEqual(window, new Rect(0, y, 1920, height), side)
@@ -43,7 +43,7 @@ test('every corner cycles through the same five widths, keeping its corner', () 
     Action.MoveToLowerRight
   ]) {
     let window = new Rect(100, 100, 800, 600)
-    for (const width of [960, 1280, 1440, 480, 640, 960]) {
+    for (const width of [960, 1152, 1536, 384, 768, 960]) {
       window = calc(corner, window)
       const right = corner === Action.MoveToUpperRight || corner === Action.MoveToLowerRight
       const lower = corner === Action.MoveToLowerLeft || corner === Action.MoveToLowerRight
