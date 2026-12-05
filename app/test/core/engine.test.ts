@@ -82,7 +82,8 @@ test('an app that cannot get as small as a quarter still goes on to the third', 
 
 test('a window the user resized is not taken for a step the app could not reach', () => {
   const engine = new Engine()
-  let rect = engine.plan(Action.MoveToLeftHalf, snapshot(new Rect(100, 100, 800, 600)), 16).moves[0]!.rect
+  let rect = engine.plan(Action.MoveToLeftHalf, snapshot(new Rect(100, 100, 800, 600)), 16)
+    .moves[0]!.rect
   rect = engine.plan(Action.MoveToTopHalf, snapshot(rect), 16).moves[0]!.rect
   rect = new Rect(rect.x, rect.y, rect.width, rect.height + 100)
   const next = engine.plan(Action.MoveToLeftHalf, snapshot(rect), 16).moves[0]!.rect
