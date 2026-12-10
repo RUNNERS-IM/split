@@ -32,26 +32,12 @@ import {
   MENU_ACCOUNT_TEXT,
   type MenuAccountLocale
 } from '../renderer/runners-account/runners-menu-account-text'
-import { ALL, type Action, cycleStep } from '../core/actions.ts'
-import {
-  Engine,
-  type Outcome,
-  type Snapshot,
-  type Move,
-  screenContaining,
-  screensInConsistentOrder
-} from '../core/engine.ts'
+import { ALL, type Action } from '../core/actions.ts'
+import { Engine, type Outcome, type Snapshot, type Move } from '../core/engine.ts'
 import { type Dock, Rect, withoutHiddenDock } from '../core/geometry.ts'
 import { shouldTurnOnAtLogin } from '../core/loginDefault.ts'
 import { defaultShortcut, KeyCombo } from '../core/shortcuts.ts'
-import type {
-  LinkKind,
-  OverlayPayload,
-  Settings,
-  SettingsTab,
-  SheetPayload,
-  ViewState
-} from '../shared/types'
+import type { LinkKind, OverlayPayload, Settings, SettingsTab, ViewState } from '../shared/types'
 import { appPath, frontPid, removeLoginItem, reopenApp, runningPids } from './apps.ts'
 import { displayChangeLabel, recordSoon, startDisplayWatcher } from './displays.ts'
 import {
@@ -87,12 +73,17 @@ import {
   fromDip,
   hideFeedback,
   hideHabitPrompt,
-  hideSheet,
   showFeedback,
-  showHabitPrompt,
-  showSheet
+  showHabitPrompt
 } from './overlay.ts'
-import { bindings, loadSettings, sanitize, saveSettings, shortcutText } from './settings.ts'
+import {
+  bindings,
+  DEFAULT_FEEDBACK,
+  loadSettings,
+  sanitize,
+  saveSettings,
+  shortcutText
+} from './settings.ts'
 import { checkForUpdatesNow, startUpdater } from './updater.ts'
 import { keepHidden, prepareTestShots, readTestShots } from './runners/test-shots.ts'
 import { runSplitTestShots } from './testShots.ts'
@@ -384,13 +375,9 @@ function pushState(): void {
 // ---------------------------------------------------------------------------------------------
 // Moving windows
 
-const DURATION_SCALE = { short: 0.6, normal: 1, long: 1.6 } as const
-
+/** The overlay's look for the notices that stay; moves themselves show nothing since the effects were removed (12-04). */
 function overlayBase(): Omit<OverlayPayload, 'kind' | 'rects' | 'title' | 'shortcut' | 'tip'> {
-  return {
-    feedback: settings.feedback,
-    duration: DURATION_SCALE[settings.feedback.duration] * 1000
-  }
+  return { feedback: DEFAULT_FEEDBACK, duration: 1000 }
 }
 
 /** Every window action from the keyboard or the tray menu goes through here. */
@@ -442,7 +429,7 @@ function perform(action: Action): void {
       showChromeRefusedNotice(refusing, bundle)
     }
   } else {
-    showOutcome(action, outcome, snapshot)
+    showOutcome(outcome)
     if (alreadyRefusing && outcome.feedback.kind === 'Failed' && !askingToReopen) {
       showRefusedNotice(refusing)
     }
@@ -573,132 +560,11 @@ async function reopenRefusingApp(name: string, bundle: string): Promise<void> {
   }
 }
 
-function showOutcome(action: Action, outcome: Outcome, snapshot: Snapshot): void {
-  const feedback = outcome.feedback
-  if (feedback.kind === 'Failed') {
+/** A move shows nothing; a shortcut that did nothing beeps. */
+function showOutcome(outcome: Outcome): void {
+  const kind = outcome.feedback.kind
+  if (kind === 'Failed' || kind === 'NothingToArrange') {
     shell.beep()
-    return
-  }
-  if (settings.feedback.style === 'off' && feedback.kind === 'Moved') {
-    return
-  }
-  const keys = shortcutLabel(action)
-  const areaOf = (rect: Rect) => screenContaining(rect, snapshot.screens)?.workArea ?? null
-  const base = overlayBase()
-  if (feedback.kind === 'Moved' || feedback.kind === 'Arranged') {
-    const rects = outcome.moves.map((m) => m.rect)
-    if (rects.length === 0) {
-      return
-    }
-    const title =
-      feedback.kind === 'Arranged'
-        ? t('ArrangedCount', feedback.count)
-        : movedTitle(action, rects[0]!, areaOf(rects[0]!))
-    showFeedback({ ...base, kind: 'frame', rects, title, shortcut: keys, tip: nextTip(action) })
-    return
-  }
-  if (settings.feedback.style === 'off') {
-    return
-  }
-  const area =
-    (snapshot.active && areaOf(snapshot.active.rect)) ??
-    (outcome.moves[0] && areaOf(outcome.moves[0].rect)) ??
-    screensInConsistentOrder(snapshot.screens)[0]?.workArea
-  if (!area) {
-    return
-  }
-  const title = feedback.kind === 'NothingToArrange' ? t('NothingToArrange') : t('ArrangeUndone')
-  if (feedback.kind === 'NothingToArrange') {
-    shell.beep()
-  }
-  showFeedback({ ...base, kind: 'label', rects: [area], title, shortcut: keys, tip: '' })
-}
-
-const SIDES: Partial<Record<Action, string>> = {
-  MoveToLeftHalf: 'Side.Left',
-  MoveToRightHalf: 'Side.Right',
-  MoveToTopHalf: 'Side.Top',
-  MoveToBottomHalf: 'Side.Bottom'
-}
-
-/** Show the side and fraction when the same shortcut is pressed again. */
-function movedTitle(action: Action, rect: Rect, area: Rect | null): string {
-  const step = area ? cycleStep(action, rect, area) : null
-  if (!step) {
-    return t(action)
-  }
-  const side = SIDES[action]
-  return `${side ? t(side) : t(action)} ${step}`
-}
-
-/**
- * Tips shown once each, one per move, while the label is on; the one that fits the action just
- * used comes first. Empty once every tip has been shown. Same order as the macOS app.
- */
-function nextTip(action: Action): string {
-  if (settings.feedback.style === 'off' || !settings.feedback.showShortcut) {
-    return ''
-  }
-  const shown = settings.shownTips
-  const horizontalHalf = action === 'MoveToLeftHalf' || action === 'MoveToRightHalf'
-  const verticalHalf = action === 'MoveToTopHalf' || action === 'MoveToBottomHalf'
-  const tips: [string, boolean, string][] = [
-    ['TipCycleHorizontal', horizontalHalf, ''],
-    ['TipCycle', verticalHalf, ''],
-    ['TipFullscreenAgain', action === 'MoveToFullscreen', ''],
-    ['TipUndo', false, shortcutLabel('UndoLastMove')],
-    ['TipSheet', false, ''],
-    ['TipArrange', false, shortcutLabel('ArrangeWindows')]
-  ]
-  let chosen = tips.find(([name, fits]) => !shown.includes(name) && fits)
-  // Tips tied to another action wait for that action.
-  chosen ??= tips.find(
-    ([name]) => !shown.includes(name) && name !== 'TipCycle' && name !== 'TipFullscreenAgain'
-  )
-  if (!chosen) {
-    return ''
-  }
-  settings = { ...settings, shownTips: [...shown, chosen[0]] }
-  saveSettings(settings)
-  if (chosen[0] === 'TipSheet' && !settings.shortcutSheet) {
-    return ''
-  }
-  return chosen[2] ? t(chosen[0], chosen[2]) : t(chosen[0])
-}
-
-// ---------------------------------------------------------------------------------------------
-// Shortcut list (hold ⌥⌘)
-
-const ALT = 2
-const LOGO = 8
-let sheetTimer: NodeJS.Timeout | null = null
-let sheetVisible = false
-
-function sheetPayload(): SheetPayload {
-  return {
-    strings: strings(),
-    sections: SECTIONS.map(([title, actions]) => ({
-      title: t(title),
-      rows: actions.map((name) => ({ name, keys: shortcutLabel(name) || '—' }))
-    }))
-  }
-}
-
-function openSheet(): void {
-  sheetVisible = true
-  showSheet(sheetPayload())
-}
-
-function onModifiers(flags: number): void {
-  if (sheetTimer) {
-    clearTimeout(sheetTimer)
-  }
-  sheetTimer = null
-  if (flags === (ALT | LOGO) && settings.shortcutSheet && !recording) {
-    sheetTimer = setTimeout(openSheet, 1000)
-  } else if (sheetVisible) {
-    sheetVisible = false
-    hideSheet()
   }
 }
 
@@ -849,11 +715,6 @@ function menuTemplate(panel: boolean): MenuItemConstructorOptions[] {
             ]
           : [])
       ]
-    },
-    {
-      label: t('ShowShortcutSheet'),
-      icon: menuIcon('sheet'),
-      click: () => setTimeout(openSheet, 200)
     }
   ]
   // Why: the panel shows the first two groups (7 lines) and folds the other 12 under "More" (decision 2026-11-02
@@ -1184,20 +1045,6 @@ function registerIpc(): void {
     Menu.setApplicationMenu(value ? null : appMenu())
     syncShortcuts()
   })
-  ipcMain.handle('feedback:preview', () => {
-    if (!settingsWindow) {
-      return
-    }
-    const bounds = settingsWindow.getBounds()
-    showFeedback({
-      ...overlayBase(),
-      kind: 'frame',
-      rects: [Rect.from(fromDip(bounds))],
-      title: t('MoveToCenter'),
-      shortcut: shortcutLabel('MoveToCenter'),
-      tip: ''
-    })
-  })
   ipcMain.handle('link:open', (_event, kind: LinkKind) => openLink(kind))
   ipcMain.handle(
     'phone:signIn',
@@ -1421,7 +1268,6 @@ function start(): void {
   frontApp = native.frontmostApp()
   native.watch((event) => {
     if (event.type === 'modifiers') {
-      onModifiers(event.flags)
       return
     }
     const wasBlocked = shortcutsBlockedByFrontApp()
@@ -1632,7 +1478,7 @@ function phoneCommand(name: string, args: Record<string, unknown>): unknown {
 
 /** "Monitors changed, so 3 windows were rearranged" (or "went back"), on the monitor under the pointer. */
 function showDisplayNotice(count: number, restored: boolean): void {
-  const label = displayChangeLabel(settings, count, restored, shortcutLabel('UndoLastMove'))
+  const label = displayChangeLabel(count, restored, shortcutLabel('UndoLastMove'))
   if (!label) {
     return
   }
@@ -1671,7 +1517,6 @@ function testScreens() {
     showDisplayNotice: () => showDisplayNotice(3, false),
     showRunningNotice,
     showRefusedNotice: () => showChromeRefusedNotice('Google Chrome', 'com.google.Chrome'),
-    openSheet,
     signInForTest: (password: string) => signIn('login', 'kim@example.com', password),
     signOutForTest: signOut,
     languageChanged() {
@@ -1729,11 +1574,6 @@ function openedAgain(argv: string[]): void {
       register: () => undefined,
       trusted: () => native.isTrusted(false)
     })
-  }
-  // `--sheet` shows the shortcut list without holding the keys, so it can be photographed. Pressing
-  // any modifier hides it again.
-  else if (argv.includes('--sheet')) {
-    openSheet()
   } else {
     reopenSplit()
   }

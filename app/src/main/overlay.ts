@@ -1,10 +1,10 @@
-// Main-process side of the three small Split windows that are not Settings:
-// - the move feedback overlay (glow, label, menu preview), one see-through window over one screen,
-// - the shortcut list card shown while ⌥⌘ is held,
+// Main-process side of the two small Split windows that are not Settings:
+// - the overlay (menu preview outline and the refused-app, monitors-changed and habit notices), one see-through
+//   window over one screen,
 // - the update window (runners-app-kit's RunnersUpdate).
-// The pages live in src/renderer/{overlay,sheet,update}; this file only places, shows and hides them.
+// The pages live in src/renderer/{overlay,update}; this file only places, shows and hides them.
 import { app, BrowserWindow, ipcMain, screen, type Display } from 'electron'
-import type { HabitAnswer, OverlayPayload, SheetPayload, UpdatePageText } from '../shared/types'
+import type { HabitAnswer, OverlayPayload, UpdatePageText } from '../shared/types'
 import { durationMs, overlayLifetime, type OverlayMessage } from '../renderer/overlay/metrics'
 import { currentLanguage, rightToLeft, t } from './i18n.ts'
 import { createUpdateWindow } from './runners/update-window.ts'
@@ -68,11 +68,6 @@ export function hideHabitPrompt() {
   }
 }
 
-let sheetWindow: BrowserWindow | null = null
-let sheetLoaded: Promise<void> = Promise.resolve()
-let sheetFade: ReturnType<typeof setInterval> | null = null
-let sheetGeneration = 0
-
 /** A see-through, click-through window that floats over everything, on every Space, and never takes focus. */
 function makeFloatingWindow(page: string): { window: BrowserWindow; loaded: Promise<void> } {
   const window = new BrowserWindow({
@@ -114,7 +109,7 @@ function makeFloatingWindow(page: string): { window: BrowserWindow; loaded: Prom
 
 /**
  * Remembers where the preload script and pages are and builds the overlay window ahead of time,
- * so the first move label shows without a load delay. Call once after `app` is ready.
+ * so the first notice shows without a load delay. Call once after `app` is ready.
  */
 export function createOverlay(preload: string, rendererUrl: (page: string) => string): void {
   preloadPath = preload
@@ -299,80 +294,6 @@ export function hideFeedback(): void {
   if (window.isVisible()) {
     window.hide()
   }
-}
-
-function ensureSheetWindow(): BrowserWindow {
-  if (!sheetWindow || sheetWindow.isDestroyed()) {
-    const made = makeFloatingWindow('sheet.html')
-    sheetWindow = made.window
-    sheetLoaded = made.loaded
-    sheetWindow.on('closed', () => {
-      sheetWindow = null
-    })
-  }
-  return sheetWindow
-}
-
-function stopSheetFade(): void {
-  if (sheetFade) {
-    clearInterval(sheetFade)
-    sheetFade = null
-  }
-}
-
-/**
- * Shows the shortcut list in the middle of the screen under the pointer. The card is built from
- * `payload` each time, so changed shortcuts show up. It ignores the mouse; call hideSheet when
- * ⌥⌘ is released or another key or click comes.
- */
-export function showSheet(payload: SheetPayload): void {
-  const window = ensureSheetWindow()
-  const generation = ++sheetGeneration
-  stopSheetFade()
-  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
-  void sheetLoaded.then(() => {
-    if (generation !== sheetGeneration || window.isDestroyed()) {
-      return
-    }
-    window.setBounds(area)
-    window.setOpacity(1)
-    window.webContents.send('sheet:show', payload)
-    // One frame for the page to swap in the new card before the window appears.
-    setTimeout(() => {
-      if (generation !== sheetGeneration || window.isDestroyed()) {
-        return
-      }
-      if (!window.isVisible()) {
-        window.showInactive()
-      }
-      window.setAlwaysOnTop(true, 'screen-saver')
-    }, 16)
-  })
-}
-
-/** Fades the shortcut list out over 0.12 s, then hides it. */
-export function hideSheet(): void {
-  const generation = ++sheetGeneration
-  stopSheetFade()
-  const window = sheetWindow
-  if (!window || window.isDestroyed() || !window.isVisible()) {
-    return
-  }
-  const steps = 6
-  let step = 0
-  sheetFade = setInterval(() => {
-    if (generation !== sheetGeneration || window.isDestroyed()) {
-      stopSheetFade()
-      return
-    }
-    step++
-    window.setOpacity(Math.max(0, 1 - step / steps))
-    if (step >= steps) {
-      stopSheetFade()
-      window.hide()
-      window.setOpacity(1)
-    }
-  }, 120 / steps)
 }
 
 const UPDATE_WIDTH = 400
