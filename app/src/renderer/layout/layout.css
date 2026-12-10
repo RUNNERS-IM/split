@@ -4,6 +4,8 @@
 html,
 body {
   margin: 0;
+  /* Why: without it the checkboxes and the app list are drawn in their light look on a dark window. */
+  color-scheme: light dark;
   background: var(--rw-window-bg);
   /* Why: Korean lines break between words, not inside them. */
   word-break: keep-all;
@@ -81,7 +83,23 @@ h1 {
   user-select: text;
 }
 
-.layout-fields input[type='text']:focus {
+.layout-fields select {
+  height: 24px;
+  padding: 0 4px;
+  border: 1px solid var(--r-input-border);
+  border-radius: 5px;
+  background: var(--r-input-bg);
+  color: var(--r-input-text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.layout-fields select:disabled {
+  opacity: 0.5;
+}
+
+.layout-fields input[type='text']:focus,
+.layout-fields select:focus {
   outline: 3px solid color-mix(in srgb, var(--r-accent) 50%, transparent);
   outline-offset: 0;
 }
