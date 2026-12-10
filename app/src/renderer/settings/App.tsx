@@ -3,26 +3,17 @@
 // Everything goes through `window.split`; the main process owns the settings and sends back
 // the state after each change.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  Info,
-  Keyboard,
-  Settings as SettingsIcon,
-  Sparkles,
-  UserRound,
-  type LucideIcon
-} from 'lucide-react'
+import { Info, Keyboard, Settings as SettingsIcon, UserRound, type LucideIcon } from 'lucide-react'
 import type { Settings, SettingsTab, ViewState } from '../../shared/types.ts'
 import { makeStrings, StringsContext } from './strings.ts'
 import AboutTab from './tabs/AboutTab.tsx'
 import AccountTab from './tabs/AccountTab.tsx'
 import GeneralTab from './tabs/GeneralTab.tsx'
-import EffectsTab from './tabs/EffectsTab.tsx'
 import ShortcutsTab from './tabs/ShortcutsTab.tsx'
 import { SignInSheet, type CodePurpose, type SignMode } from '../runners-account/runners-account'
 
 const TABS: { id: SettingsTab; label: string; Icon: LucideIcon }[] = [
   { id: 'shortcuts', label: 'TabShortcuts', Icon: Keyboard },
-  { id: 'effects', label: 'TabEffects', Icon: Sparkles },
   { id: 'general', label: 'TabGeneral', Icon: SettingsIcon },
   { id: 'account', label: 'TabAccount', Icon: UserRound },
   { id: 'about', label: 'TabAbout', Icon: Info }
@@ -183,7 +174,6 @@ export default function App() {
           ))}
         </nav>
         {tab === 'general' && <GeneralTab state={state} update={update} />}
-        {tab === 'effects' && <EffectsTab state={state} update={update} />}
         {tab === 'shortcuts' && <ShortcutsTab state={state} update={update} show={show} />}
         {tab === 'account' && (
           <AccountTab

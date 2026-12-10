@@ -19,15 +19,14 @@
 
 <table>
 <tr>
-<td colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/shortcuts-en-dark.webp"><img src="https://runners.im/images/apps/split/shortcuts-en-light.webp" alt="The Split shortcut list that appears when you hold ⌥⌘ for a second"></picture><br><b>Never leave the keyboard</b><br>Halves, corners, thirds and the next display are each one shortcut away. Repeat a half or corner shortcut to cycle 1/2 → 3/5 → 4/5 → 1/5 → 2/5, and hold ⌥⌘ for a second to see every shortcut.</td>
+<td colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/shortcuts-en-dark.webp"><img src="https://runners.im/images/apps/split/shortcuts-en-light.webp" alt="Split shortcuts"></picture><br><b>Never leave the keyboard</b><br>Halves, corners, thirds and the next display are each one shortcut away. Repeat a half or corner shortcut to cycle 1/2 → 5/8 → 3/4 → 1/4 → 3/8. See and change every shortcut in Settings → Shortcuts.</td>
 </tr>
 <tr>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/layouts-en-dark.webp"><img src="https://runners.im/images/apps/split/layouts-en-light.webp" alt="The Split menu for picking a display and a layout shape"></picture><br><b>Up to nine windows with one ⌥⌘A</b><br>Arranges the windows on the display to fit how many there are. One ⌥⌘Z puts them all back.</td>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/save-en-dark.webp"><img src="https://runners.im/images/apps/split/save-en-light.webp" alt="The Split window for saving the current layout under a name"></picture><br><b>Save and restore layouts</b><br>Save every window's place across all displays under a name, and load it when the same displays connect.</td>
 </tr>
 <tr>
-<td><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/displays-en-dark.webp"><img src="https://runners.im/images/apps/split/displays-en-light.webp" alt="Split notice saying windows were rearranged because the displays changed"></picture><br><b>Unplug and replug without losing your place</b><br>Windows move to the screens that are left and come back when the display returns.</td>
-<td><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/effects-en-dark.webp"><img src="https://runners.im/images/apps/split/effects-en-light.webp" alt="The Effects tab of Split settings"></picture><br><b>See where it went</b><br>The moved window glows briefly and the shortcut you pressed appears on screen.</td>
+<td colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/displays-en-dark.webp"><img src="https://runners.im/images/apps/split/displays-en-light.webp" alt="Split notice saying windows were rearranged because the displays changed"></picture><br><b>Unplug and replug without losing your place</b><br>Windows move to the screens that are left and come back when the display returns.</td>
 </tr>
 </table>
 

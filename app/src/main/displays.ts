@@ -217,12 +217,11 @@ export function recordSoon(): void {
  * `showDisplayChangeFeedbackForCount:restored:` in `SplitAppDelegate.m`.
  */
 export function displayChangeLabel(
-  settings: Settings,
   movedCount: number,
   restored: boolean,
   undoKeys: string
 ): { title: string; tip: string } | null {
-  if (settings.feedback.style === 'off' || movedCount === 0) {
+  if (movedCount === 0) {
     return null
   }
   return {

@@ -151,17 +151,6 @@ export default function GeneralTab({ state, update }: { state: ViewState; update
             />
           </Row>
           <HabitPlacesRow />
-          <Row
-            title={t('ShortcutSheetHold')}
-            hint={t('ShortcutSheetHoldHint')}
-            textWidth={TEXT_WIDTH}
-          >
-            <Switch
-              label={t('ShortcutSheetHold')}
-              checked={settings.shortcutSheet}
-              onChange={(shortcutSheet) => update((s) => ({ ...s, shortcutSheet }))}
-            />
-          </Row>
           {!state.store && (
             <Row title={t('AutoUpdate')} hint={t('AutoUpdateHint')} textWidth={TEXT_WIDTH}>
               <Switch
