@@ -100,6 +100,8 @@
   "LaunchAtLoginHintLinux": "जब आप इस कंप्यूटर में लॉग इन करते हैं, तो Split अपने आप शुरू हो जाता है।",
   "LayoutDelete": "सहेजा गया लेआउट हटाएँ",
   "LayoutDisplays": "डिस्प्ले",
+  "LayoutDemoBuiltInDisplay": "बिल्टइन Retina डिस्प्ले",
+  "LayoutDemoExternalDisplay": "बाहरी डिस्प्ले %d",
   "LayoutSave": "मौजूदा लेआउट सहेजें…",
   "LayoutSaveAuto": "ये डिस्प्ले जुड़ने पर अपने आप लोड करें",
   "LayoutSaveButton": "सहेजें",

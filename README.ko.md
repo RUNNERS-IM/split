@@ -149,6 +149,8 @@ pnpm test       # 시험
 pnpm typecheck  # 타입 검사
 ```
 
+소개 영상은 빌드한 앱을 `RUNNERS_TEST_SHOTS=<출력 폴더>`와 `RUNNERS_TEST_SCOPE=video`로 열어 찍습니다. `RUNNERS_TEST_WALLPAPERS`에는 `layouts` · `save` · `displays`의 밝은·어두운 배경을 `layouts-light.jpg` 같은 이름으로 둡니다. 다시 찍을 장면이 정해져 있으면 `RUNNERS_TEST_VIDEO_SCENES=layouts`처럼 이름을 지정하고, 한 가지 테마만 찍을 때는 `RUNNERS_TEST_VIDEO_THEME=dark`를 더합니다. 시험 창은 임시 파일에 예시 배치만 저장하며 다른 앱의 창을 읽거나 움직이지 않습니다.
+
 `release` 가지에 올리면 GitHub Actions 가 macOS · Windows · Linux 판을 만들고 서명 · 공증한 뒤 Releases 에 올립니다. 손으로 만들 때는 `pnpm dist:mac` · `pnpm dist:win` · `pnpm dist:linux`. 예전 Objective-C 맥 판은 태그 `legacy-objc` 에 남아 있습니다.
 
 ---

@@ -97,6 +97,8 @@
   "LaunchAtLoginHintLinux": "Bu bilgisayarda oturum açtığınızda Split kendiliğinden başlar.",
   "LayoutDelete": "Kaydedilen Yerleşimi Sil",
   "LayoutDisplays": "Ekranlar",
+  "LayoutDemoBuiltInDisplay": "Yerleşik Retina Ekran",
+  "LayoutDemoExternalDisplay": "Harici Ekran %d",
   "LayoutSave": "Geçerli Yerleşimi Kaydet…",
   "LayoutSaveAuto": "Bu ekranlar bağlanınca otomatik olarak yükle",
   "LayoutSaveButton": "Kaydet",

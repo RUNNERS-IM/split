@@ -100,6 +100,8 @@
   "LaunchAtLoginHintLinux": "Split start vanzelf wanneer u inlogt op deze computer.",
   "LayoutDelete": "Bewaarde indeling verwijderen",
   "LayoutDisplays": "Beeldschermen",
+  "LayoutDemoBuiltInDisplay": "Ingebouwd Retina-scherm",
+  "LayoutDemoExternalDisplay": "Extern beeldscherm %d",
   "LayoutSave": "Huidige indeling bewaren…",
   "LayoutSaveAuto": "Automatisch laden als deze beeldschermen zijn aangesloten",
   "LayoutSaveButton": "Bewaar",

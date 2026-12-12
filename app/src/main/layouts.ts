@@ -53,6 +53,7 @@ type NativeWindow = {
   title?: string
 }
 type NativeScreen = {
+  name?: string
   frame: NativeRect
   workArea: NativeRect
   scale: number
@@ -79,6 +80,7 @@ export type LayoutOptions = {
   moved: (before: Move[], count: number) => void
   /** Whether this build may start other apps, for layouts saved with "open closed apps". */
   canOpenApps: boolean
+  demo?: boolean
 }
 
 let options: LayoutOptions | null = null
@@ -252,6 +254,9 @@ function displayIdOf(nativeScreen: NativeScreen): string {
 }
 
 function displayNameOf(nativeScreen: NativeScreen): string {
+  if (nativeScreen.name) {
+    return nativeScreen.name
+  }
   const f = nativeScreen.frame
   const display = screen.getDisplayMatching({
     x: Math.round(f.x),
@@ -292,12 +297,29 @@ function sameSet(a: readonly string[], b: Iterable<string>): boolean {
 // Saved layouts
 
 let saved: SavedLayout[] | null = null
+let demoSaved: SavedLayout[] | null = null
+
+/** Each save scene has its own empty list. It never loads or writes Layouts.json. */
+export async function withDemoLayoutStorage<T>(scene: () => Promise<T>): Promise<T> {
+  if (!need().demo || demoSaved) {
+    throw new Error('독립된 예시 배치 저장소를 열 수 없습니다')
+  }
+  demoSaved = []
+  try {
+    return await scene()
+  } finally {
+    demoSaved = null
+  }
+}
 
 function layoutsFile(): string {
   return join(app.getPath('userData'), 'Layouts.json')
 }
 
 function load(): SavedLayout[] {
+  if (demoSaved) {
+    return demoSaved
+  }
   if (saved) {
     return saved
   }
@@ -323,6 +345,9 @@ function load(): SavedLayout[] {
 }
 
 function write(): void {
+  if (demoSaved) {
+    return
+  }
   const file = layoutsFile()
   mkdirSync(dirname(file), { recursive: true })
   // Why: writing next to the file and renaming means a crash mid-write never leaves half a file.
@@ -936,9 +961,9 @@ export function layoutPanel(): LayoutPanel {
   const list = layouts()
   const cells = (fractions: Fraction[]) => fractions.map((f) => [f.x, f.y, f.width, f.height])
   // The monitor under the mouse is picked first, as in the macOS app.
-  const cursor = screen.getCursorScreenPoint()
+  const cursor = need().demo ? null : screen.getCursorScreenPoint()
   const underMouse =
-    screens.find((s) => contains(s.frame, cursor.x, cursor.y)) ??
+    (cursor ? screens.find((s) => contains(s.frame, cursor.x, cursor.y)) : undefined) ??
     screens.find((s) => s.primary) ??
     screens[0]
   const picture = (name: string) => menuPicture(name).toPNG({ scaleFactor: 2 }).toString('base64')
@@ -1037,7 +1062,10 @@ let answerSave: ((answer: LayoutSaveAnswer) => void) | null = null
  * layout. Resolves with the saved layout, or null for Cancel. A second call while the window is
  * open only brings it forward. Its look is in src/renderer/layout/layout.css.
  */
-export function askToSaveLayout(): Promise<SavedLayout | null> {
+export function askToSaveLayout(shotSize?: {
+  width: number
+  height: number
+}): Promise<SavedLayout | null> {
   if (isMac) {
     app.focus({ steal: true })
   }
@@ -1072,10 +1100,10 @@ export function askToSaveLayout(): Promise<SavedLayout | null> {
     save: t('LayoutSaveButton'),
     cancel: t('LayoutSaveCancel')
   }
-  const width = 400
+  const width = shotSize?.width ?? 400
   const window = new BrowserWindow({
     width,
-    height: 300,
+    height: shotSize?.height ?? 300,
     useContentSize: true,
     show: false,
     resizable: false,
@@ -1111,6 +1139,9 @@ export function askToSaveLayout(): Promise<SavedLayout | null> {
       answerSave?.(null)
     })
     window.webContents.once('did-finish-load', () => {
+      if (shotSize) {
+        return
+      }
       const measure = 'Math.ceil(document.documentElement.scrollHeight)'
       void window.webContents
         .executeJavaScript(measure)

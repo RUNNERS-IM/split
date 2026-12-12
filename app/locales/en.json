@@ -100,6 +100,8 @@
   "LaunchAtLoginHintLinux": "Split starts by itself when you log in to this computer.",
   "LayoutDelete": "Delete Saved Layout",
   "LayoutDisplays": "Displays",
+  "LayoutDemoBuiltInDisplay": "Built-in Retina Display",
+  "LayoutDemoExternalDisplay": "External Display %d",
   "LayoutSave": "Save Current Layout…",
   "LayoutSaveAuto": "Load automatically when these displays are connected",
   "LayoutSaveButton": "Save",

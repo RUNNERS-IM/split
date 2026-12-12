@@ -97,6 +97,8 @@
   "LaunchAtLoginHintLinux": "このコンピュータにログインすると、Splitが自動的に起動します。",
   "LayoutDelete": "保存したレイアウトを削除",
   "LayoutDisplays": "ディスプレイ",
+  "LayoutDemoBuiltInDisplay": "内蔵Retinaディスプレイ",
+  "LayoutDemoExternalDisplay": "外部ディスプレイ %d",
   "LayoutSave": "現在のレイアウトを保存…",
   "LayoutSaveAuto": "このディスプレイの組み合わせになったら自動で読み込む",
   "LayoutSaveButton": "保存",

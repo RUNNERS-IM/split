@@ -6,7 +6,15 @@
 import './error-report-start.ts'
 import { createSplitToast } from './toastWindow'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -71,7 +79,7 @@ import {
 } from './layouts.ts'
 import {
   announceState,
-  phoneView,
+  phoneView as livePhoneView,
   resetPassword,
   sendCode,
   setNickname,
@@ -96,6 +104,7 @@ import { bindings, loadSettings, sanitize, saveSettings, shortcutText } from './
 import { checkForUpdatesNow, startUpdater } from './updater.ts'
 import { keepHidden, prepareTestShots, readTestShots } from './runners/test-shots.ts'
 import { runSplitTestShots } from './testShots.ts'
+import { selectSplitNative } from './test-shot-native.ts'
 import type { HabitAnswer } from '../shared/types'
 import {
   clearWindowHabits,
@@ -116,10 +125,31 @@ const STORE = process.env.SPLIT_STORE === '1' || process.mas === true
 const testShots = readTestShots()
 if (testShots) {
   // Why: a run of its own settings and lock, so it neither reads nor changes the Split in use, and runs beside it.
-  app.setPath('userData', join(tmpdir(), `split-test-shots-${process.pid}`))
+  const data = mkdtempSync(join(tmpdir(), 'split-test-shots-'))
+  app.setPath('userData', data)
+  app.on('quit', () => {
+    rmSync(data, { recursive: true, force: true })
+  })
+  if (testShots.scopes.includes('video')) {
+    app.commandLine.appendSwitch('force-device-scale-factor', '2')
+    app.focus = () => undefined
+  }
 }
 prepareTestShots(testShots, app.commandLine)
 const MAC = process.platform === 'darwin'
+
+function phoneView(): ReturnType<typeof livePhoneView> {
+  if (testShots?.scopes.includes('video')) {
+    return {
+      status: 'signedOut',
+      email: null,
+      nickname: null,
+      customNickname: false,
+      name: 'Split Demo'
+    }
+  }
+  return livePhoneView()
+}
 
 /** Apps where Split's shortcuts always stay off: they use the same keys, or they are Split itself. */
 const BLOCKED_APPS = new Set([
@@ -163,7 +193,7 @@ const MENU_GROUPS: Action[][] = [
 type NativeRect = { x: number; y: number; width: number; height: number }
 /** `app` is the name people see; `bundle` is the bundle id (macOS) or executable name. */
 type NativeWindow = { id: number; rect: NativeRect; app: string; bundle: string; title: string }
-type NativeSnapshot = {
+export type NativeSnapshot = {
   active?: NativeWindow | null
   /** `id` stays the same when the same monitor comes back (the display UUID on macOS). */
   screens: {
@@ -172,6 +202,7 @@ type NativeSnapshot = {
     scale: number
     primary: boolean
     id: string
+    name?: string
   }[]
   windows: NativeWindow[]
   refusingApp?: string | null
@@ -179,7 +210,7 @@ type NativeSnapshot = {
 type NativeEvent =
   | { type: 'modifiers'; flags: number }
   | { type: 'activated'; app: { id: string; name: string } }
-type Native = {
+export type Native = {
   snapshot(withWindows: boolean): NativeSnapshot
   apply(moves: { id: number; rect: NativeRect }[]): void
   isTrusted(prompt: boolean): boolean
@@ -247,7 +278,7 @@ function withDockFix(raw: Native): Native {
   }
 }
 
-const native = withDockFix(loadNative())
+const native = selectSplitNative(Boolean(testShots), () => withDockFix(loadNative()))
 
 function toSnapshot(raw: NativeSnapshot): Snapshot {
   const window = (w: NativeWindow) => ({
@@ -456,11 +487,15 @@ function isChrome(bundle?: string): bundle is string {
 
 /** Other refusing apps keep their existing shortcut feedback. */
 function showRefusedNotice(name: string): void {
-  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
+  const shotBounds = testShots?.scopes.includes('video')
+    ? { x: 0, y: 0, width: 460, height: 345 }
+    : undefined
+  const area = shotBounds ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
   showFeedback({
     ...overlayBase(),
+    shotBounds,
     kind: 'label',
-    rects: [Rect.from(fromDip(area))],
+    rects: [Rect.from(shotBounds ?? fromDip(area))],
     title: t('ApplicationRefused.Title', name),
     shortcut: '',
     tip: t('ApplicationRefused.Body', name).split('\n\n')[0] ?? ''
@@ -1410,7 +1445,7 @@ function start(): void {
   loadLanguage()
   // Why: Chromium writes AppleTextDirection = 1 to Split's defaults when it starts in Arabic and
   // never clears it, so after a switch to another language the menus stayed mirrored.
-  if (MAC && !rightToLeft()) {
+  if (!testShots && MAC && !rightToLeft()) {
     systemPreferences.removeUserDefault('AppleTextDirection')
     systemPreferences.removeUserDefault('NSForceRightToLeftWritingDirection')
   }
@@ -1443,7 +1478,8 @@ function start(): void {
       engine.rememberArrangement(before)
       recordSoon()
     },
-    canOpenApps: process.platform === 'darwin' && !STORE
+    demo: Boolean(testShots),
+    canOpenApps: !testShots && process.platform === 'darwin' && !STORE
   })
   const displaySnapshot = () => {
     const raw = native.snapshot(true)
@@ -1490,40 +1526,42 @@ function start(): void {
       ? () => new Set(native.runningApps?.().map(({ id }) => id))
       : undefined
   }
-  startLayoutTriggers((opened, closed) => {
-    if (habitOptions.enabled()) {
-      noteHabitAppChanges(opened, closed)
-      if (opened.length) {
-        recordSoon()
+  if (!testShots) {
+    startLayoutTriggers((opened, closed) => {
+      if (habitOptions.enabled()) {
+        noteHabitAppChanges(opened, closed)
+        if (opened.length) {
+          recordSoon()
+        }
       }
-    }
-  })
-  startDisplayWatcher({
-    settings: () => settings,
-    snapshot: displaySnapshot,
-    habitsEnabled: habitOptions.enabled,
-    observeHabits: (shot, excluded) => observeWindowHabits(habitOptions, shot, excluded),
-    displayIds: () => native.snapshot(false).screens.map((s) => s.id),
-    apply: (moves) =>
-      native.apply(
-        moves.map((m) => ({
-          id: m.id,
-          rect: { x: m.rect.x, y: m.rect.y, width: m.rect.width, height: m.rect.height }
-        }))
-      ),
-    remember: (previous) => engine.rememberArrangement(previous),
-    // A layout saved for exactly these monitors wins over rearranging by area.
-    restoreSavedLayout: (ids) => {
-      const layout = layoutRestoringForDisplays(ids)
-      if (!layout) {
-        return null
-      }
-      const previous: Move[] = []
-      const count = restoreLayout(layout, previous)
-      return { count, ids: previous.map(({ id }) => id) }
-    },
-    onArranged: showDisplayNotice
-  })
+    })
+    startDisplayWatcher({
+      settings: () => settings,
+      snapshot: displaySnapshot,
+      habitsEnabled: habitOptions.enabled,
+      observeHabits: (shot, excluded) => observeWindowHabits(habitOptions, shot, excluded),
+      displayIds: () => native.snapshot(false).screens.map((s) => s.id),
+      apply: (moves) =>
+        native.apply(
+          moves.map((m) => ({
+            id: m.id,
+            rect: { x: m.rect.x, y: m.rect.y, width: m.rect.width, height: m.rect.height }
+          }))
+        ),
+      remember: (previous) => engine.rememberArrangement(previous),
+      // A layout saved for exactly these monitors wins over rearranging by area.
+      restoreSavedLayout: (ids) => {
+        const layout = layoutRestoringForDisplays(ids)
+        if (!layout) {
+          return null
+        }
+        const previous: Move[] = []
+        const count = restoreLayout(layout, previous)
+        return { count, ids: previous.map(({ id }) => id) }
+      },
+      onArranged: showDisplayNotice
+    })
+  }
   syncShortcuts()
   if (MAC) {
     setupTrayPanel({
@@ -1550,7 +1588,9 @@ function start(): void {
     })
     preparePanel()
   }
-  updateTray()
+  if (!testShots?.scopes.includes('video')) {
+    updateTray()
+  }
   // Why: in test shots the scenes set the permission state themselves; the real one would flip the guide to "ready".
   if (!testShots) {
     watchTrust()
@@ -1582,7 +1622,9 @@ function start(): void {
     dock = null
     hideFeedback()
   })
-  setupPhone({ state: phoneState, run: phoneCommand, changed: pushState })
+  if (!testShots) {
+    setupPhone({ state: phoneState, run: phoneCommand, changed: pushState })
+  }
   onLayoutsChanged(announceState)
   screen.on('display-added', announceState)
   screen.on('display-removed', announceState)
@@ -1636,11 +1678,15 @@ function showDisplayNotice(count: number, restored: boolean): void {
   if (!label) {
     return
   }
-  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
+  const shotBounds = testShots?.scopes.includes('video')
+    ? { x: 0, y: 0, width: 460, height: 345 }
+    : undefined
+  const area = shotBounds ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
   showFeedback({
     ...overlayBase(),
+    shotBounds,
     kind: 'label',
-    rects: [Rect.from(fromDip(area))],
+    rects: [Rect.from(shotBounds ?? fromDip(area))],
     title: label.title,
     shortcut: '',
     tip: label.tip
@@ -1759,7 +1805,14 @@ if (!app.requestSingleInstanceLock()) {
   })
   if (testShots) {
     // Why: photographs are taken from the page, so the windows stay see-through and never cover the screen of whoever uses this Mac.
-    app.on('browser-window-created', (_event, window) => keepHidden(window))
+    app.on('browser-window-created', (_event, window) => {
+      keepHidden(window)
+      if (testShots.scopes.includes('video')) {
+        window.show = () => undefined
+        window.showInactive = () => undefined
+        window.focus = () => undefined
+      }
+    })
   }
   app.on('web-contents-created', (_event, contents) => {
     // Links in pages open in the browser, never in a Split window.

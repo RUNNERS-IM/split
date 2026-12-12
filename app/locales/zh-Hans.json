@@ -97,6 +97,8 @@
   "LaunchAtLoginHintLinux": "登录这台电脑时，Split 会自动启动。",
   "LayoutDelete": "删除已保存的布局",
   "LayoutDisplays": "显示器",
+  "LayoutDemoBuiltInDisplay": "内建视网膜显示器",
+  "LayoutDemoExternalDisplay": "外接显示器 %d",
   "LayoutSave": "保存当前布局…",
   "LayoutSaveAuto": "连接这些显示器时自动载入",
   "LayoutSaveButton": "保存",

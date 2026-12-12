@@ -100,6 +100,8 @@
   "LaunchAtLoginHintLinux": "Split käynnistyy itsestään, kun kirjaudut tähän tietokoneeseen.",
   "LayoutDelete": "Poista tallennettu asettelu",
   "LayoutDisplays": "Näytöt",
+  "LayoutDemoBuiltInDisplay": "Sisäinen Retina-näyttö",
+  "LayoutDemoExternalDisplay": "Ulkoinen näyttö %d",
   "LayoutSave": "Tallenna nykyinen asettelu…",
   "LayoutSaveAuto": "Lataa automaattisesti, kun nämä näytöt on liitetty",
   "LayoutSaveButton": "Tallenna",

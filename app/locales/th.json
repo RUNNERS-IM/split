@@ -97,6 +97,8 @@
   "LaunchAtLoginHintLinux": "Split จะเริ่มทำงานเองเมื่อคุณเข้าสู่ระบบคอมพิวเตอร์เครื่องนี้",
   "LayoutDelete": "ลบเลย์เอาต์ที่บันทึกไว้",
   "LayoutDisplays": "จอภาพ",
+  "LayoutDemoBuiltInDisplay": "จอภาพ Retina ในตัวเครื่อง",
+  "LayoutDemoExternalDisplay": "จอภาพภายนอก %d",
   "LayoutSave": "บันทึกเลย์เอาต์ปัจจุบัน…",
   "LayoutSaveAuto": "โหลดอัตโนมัติเมื่อต่อจอชุดนี้",
   "LayoutSaveButton": "บันทึก",

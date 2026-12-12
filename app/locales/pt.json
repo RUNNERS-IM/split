@@ -100,6 +100,8 @@
   "LaunchAtLoginHintLinux": "O Split abre sozinho quando você inicia sessão neste computador.",
   "LayoutDelete": "Apagar disposição salva",
   "LayoutDisplays": "Monitores",
+  "LayoutDemoBuiltInDisplay": "Tela Retina Integrada",
+  "LayoutDemoExternalDisplay": "Monitor externo %d",
   "LayoutSave": "Salvar disposição atual…",
   "LayoutSaveAuto": "Carregar automaticamente quando estes monitores estiverem conectados",
   "LayoutSaveButton": "Salvar",

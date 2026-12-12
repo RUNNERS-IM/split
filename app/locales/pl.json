@@ -103,6 +103,8 @@
   "LaunchAtLoginHintLinux": "Split uruchamia się sam, gdy logujesz się na tym komputerze.",
   "LayoutDelete": "Usuń zapisany układ",
   "LayoutDisplays": "Monitory",
+  "LayoutDemoBuiltInDisplay": "Wbudowany wyświetlacz Retina",
+  "LayoutDemoExternalDisplay": "Monitor zewnętrzny %d",
   "LayoutSave": "Zapisz bieżący układ…",
   "LayoutSaveAuto": "Wczytaj automatycznie po podłączeniu tych monitorów",
   "LayoutSaveButton": "Zapisz",

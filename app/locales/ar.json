@@ -105,6 +105,8 @@
   "LaunchAtLoginHintLinux": "يبدأ Split تلقائيًا عند تسجيل الدخول إلى هذا الكمبيوتر.",
   "LayoutDelete": "حذف تخطيط محفوظ",
   "LayoutDisplays": "الشاشات",
+  "LayoutDemoBuiltInDisplay": "شاشة رتينا مضمّنة",
+  "LayoutDemoExternalDisplay": "شاشة خارجية %d",
   "LayoutSave": "حفظ التخطيط الحالي…",
   "LayoutSaveAuto": "التحميل تلقائيًا عند توصيل هذه الشاشات",
   "LayoutSaveButton": "حفظ",

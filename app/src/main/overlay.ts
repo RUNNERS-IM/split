@@ -19,7 +19,10 @@ export type Rect = {
 }
 
 /** A feedback request in global screen coordinates (top-left based points, as Electron's `screen` uses). */
-export type FeedbackRequest = Omit<OverlayPayload, 'rects'> & { rects: Rect[] }
+export type FeedbackRequest = Omit<OverlayPayload, 'rects'> & {
+  rects: Rect[]
+  shotBounds?: Electron.Rectangle
+}
 
 const isMac = process.platform === 'darwin'
 
@@ -230,8 +233,9 @@ export function showFeedback(request: FeedbackRequest): void {
     return
   }
   const window = ensureOverlayWindow()
-  const rects = request.rects.map(toDip)
-  const display = displayFor(rects)
+  const { shotBounds } = request
+  const rects = shotBounds ? request.rects : request.rects.map(toDip)
+  const display = shotBounds ? { bounds: shotBounds, workArea: shotBounds } : displayFor(rects)
   const area = display.workArea
   const width = Math.min(460, area.width)
   const bounds = request.habit
@@ -271,7 +275,9 @@ export function showFeedback(request: FeedbackRequest): void {
       window.showInactive()
     }
     // Some window managers drop the level while the window is hidden.
-    window.setAlwaysOnTop(true, 'screen-saver')
+    if (!shotBounds) {
+      window.setAlwaysOnTop(true, 'screen-saver')
+    }
 
     const lifetime = message.habit ? 20_000 : overlayLifetime(message)
     if (lifetime !== null) {

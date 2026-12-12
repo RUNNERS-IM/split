@@ -100,6 +100,8 @@
   "LaunchAtLoginHintLinux": "Split se abre solo cuando inicias sesión en este equipo.",
   "LayoutDelete": "Eliminar distribución guardada",
   "LayoutDisplays": "Pantallas",
+  "LayoutDemoBuiltInDisplay": "Pantalla Retina integrada",
+  "LayoutDemoExternalDisplay": "Pantalla externa %d",
   "LayoutSave": "Guardar distribución actual…",
   "LayoutSaveAuto": "Cargar automáticamente al conectar estas pantallas",
   "LayoutSaveButton": "Guardar",
