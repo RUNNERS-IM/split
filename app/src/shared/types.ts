@@ -116,7 +116,6 @@ export type UpdateOffer = {
 export type LayoutSavePayload = {
   kind: 'save'
   title: string
-  message: string
   /** Filled in already ("Layout 3"); also used when the field is left empty. */
   defaultName: string
   placeholder: string

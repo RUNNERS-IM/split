@@ -109,14 +109,14 @@ export default function GeneralTab({ state, update }: { state: ViewState; update
     <main className="content scroll">
       <Section title={t('SectionBehavior')}>
         <Card>
-          <Row title={t('LaunchAtLogin')} hint={t('LaunchAtLoginHint')} textWidth={TEXT_WIDTH}>
+          <Row title={t('LaunchAtLogin')} textWidth={TEXT_WIDTH}>
             <Switch
               label={t('LaunchAtLogin')}
               checked={settings.launchAtLogin}
               onChange={(launchAtLogin) => update((s) => ({ ...s, launchAtLogin }))}
             />
           </Row>
-          <Row title={t('ShowMenuBarIcon')} hint={t('ShowMenuBarIconHint')} textWidth={TEXT_WIDTH}>
+          <Row title={t('ShowMenuBarIcon')} textWidth={TEXT_WIDTH}>
             <Switch
               label={t('ShowMenuBarIcon')}
               checked={settings.showTrayIcon}
@@ -125,7 +125,7 @@ export default function GeneralTab({ state, update }: { state: ViewState; update
               }
             />
           </Row>
-          <Row title={t('WindowGap')} hint={t('WindowGapHint')} textWidth={GAP_TEXT_WIDTH}>
+          <Row title={t('WindowGap')} textWidth={GAP_TEXT_WIDTH}>
             <Segmented
               label={t('WindowGap')}
               value={gap}
@@ -133,7 +133,7 @@ export default function GeneralTab({ state, update }: { state: ViewState; update
               onChange={(value) => update((s) => ({ ...s, gap: value }))}
             />
           </Row>
-          <Row title={t('DisplayChange')} hint={t('DisplayChangeHint')} textWidth={TEXT_WIDTH}>
+          <Row title={t('DisplayChange')} textWidth={TEXT_WIDTH}>
             <Switch
               label={t('DisplayChange')}
               checked={settings.rearrangeOnDisplayChange}
@@ -152,7 +152,7 @@ export default function GeneralTab({ state, update }: { state: ViewState; update
           </Row>
           <HabitPlacesRow />
           {!state.store && (
-            <Row title={t('AutoUpdate')} hint={t('AutoUpdateHint')} textWidth={TEXT_WIDTH}>
+            <Row title={t('AutoUpdate')} textWidth={TEXT_WIDTH}>
               <Switch
                 label={t('AutoUpdate')}
                 checked={settings.autoUpdate}

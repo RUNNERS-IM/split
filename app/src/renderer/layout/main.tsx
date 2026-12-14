@@ -55,7 +55,6 @@ function Save({ payload }: { payload: LayoutSavePayload }) {
     >
       <SplitIcon className="dialog-icon" />
       <h1>{payload.title}</h1>
-      <p className="dialog-body">{payload.message}</p>
       <div className="layout-fields">
         <input
           ref={field}
