@@ -787,12 +787,6 @@ p {
   height: 128px;
 }
 
-.account-empty-line {
-  max-width: 360px;
-  margin: 0;
-  color: var(--secondary);
-}
-
 /* About tab: the shared part scrolls inside the window */
 .settings-about {
   flex: 1;

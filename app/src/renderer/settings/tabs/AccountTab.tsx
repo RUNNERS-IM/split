@@ -97,14 +97,13 @@ export default function AccountTab({
   const title = accountText(locale, 'title')
 
   if (phone.status === 'signedOut') {
-    // Why: the guide's empty screen is a picture, one line and one black button; the panda is the cheerful sign-in one
+    // Why: the empty screen is a picture and one black button; the panda is the cheerful sign-in one
     // (runners-wiki 2026-11-16 판다 자리 표).
     return (
       <main className="content scroll">
         <Section title={title}>
           <div className="account-empty">
             <img className="account-empty-panda" src={signInPanda} alt="" />
-            <p className="account-empty-line">{t('PhoneHint')}</p>
             <Button primary onClick={openSignIn}>
               {t('PhoneSignIn')}
             </Button>
