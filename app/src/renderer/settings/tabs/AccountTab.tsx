@@ -50,11 +50,7 @@ function NicknameRow({ phone, locale }: { phone: ViewState['phone']; locale: str
   return (
     <Row
       title={t('AccountNickname')}
-      hint={
-        <span className={problem ? 'ra-error' : undefined}>
-          {problem ?? t('AccountNicknameHint')}
-        </span>
-      }
+      hint={problem ? <span className="ra-error">{problem}</span> : undefined}
     >
       <span className="account-nickname-control">
         <input
@@ -105,7 +101,7 @@ export default function AccountTab({
     // (runners-wiki 2026-11-16 판다 자리 표).
     return (
       <main className="content scroll">
-        <Section title={title} hint={accountText(locale, 'sheetIntro')}>
+        <Section title={title}>
           <div className="account-empty">
             <img className="account-empty-panda" src={signInPanda} alt="" />
             <p className="account-empty-line">{t('PhoneHint')}</p>
@@ -120,7 +116,7 @@ export default function AccountTab({
 
   return (
     <main className="content scroll">
-      <Section title={title} hint={accountText(locale, 'sheetIntro')}>
+      <Section title={title}>
         <Card>
           <Row
             title={

@@ -25,7 +25,7 @@ export default function ShortcutsTab({
   update: Update
   show: (state: ViewState) => void
 }) {
-  const { t, f, has } = useStrings()
+  const { t, f } = useStrings()
   const [recording, setRecordingAction] = useState<string | null>(null)
   const [conflict, setConflict] = useState<Conflict | null>(null)
   const [confirmRestore, setConfirmRestore] = useState(false)
@@ -71,12 +71,7 @@ export default function ShortcutsTab({
     <div className="shortcuts">
       <main className="content scroll shortcut-list">
         {state.sections.map(([section, actions]) => (
-          <Section
-            key={section}
-            compact
-            title={t(section)}
-            hint={has(`${section}Hint`) ? t(`${section}Hint`) : undefined}
-          >
+          <Section key={section} compact title={t(section)}>
             <Card>
               {actions.map((action) => (
                 <Row
@@ -113,15 +108,6 @@ export default function ShortcutsTab({
         ))}
       </main>
       <footer className="shortcuts-footer">
-        <div className="shortcuts-hints">
-          <span className="footnote">{t('ShortcutsHint')}</span>
-          {state.platform === 'darwin' && (
-            // Why: right to left, each symbol would land beside the wrong key name ("⌘" after "Shift").
-            <span className="footnote tertiary" dir="ltr">
-              {t('ModifierLegend')}
-            </span>
-          )}
-        </div>
         <div className="row-space" />
         <Button onClick={() => setConfirmRestore(true)}>{t('RestoreDefaults')}</Button>
       </footer>

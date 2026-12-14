@@ -30,9 +30,7 @@ function App({ initial }: { initial: ViewState }) {
       <div className="guide">
         <img className="guide-done" src={DONE_PICTURE} alt="" />
         <h1>{t('AccessibilityGuide.GrantedTitle')}</h1>
-        <p className="guide-description">
-          {t(keys ? 'AccessibilityGuide.GrantedTry' : 'AccessibilityGuide.GrantedDescription')}
-        </p>
+        {!keys && <p className="guide-description">{t('AccessibilityGuide.GrantedDescription')}</p>}
         {keys && (
           <div className="guide-try">
             <span className="guide-halves" aria-hidden="true">
@@ -68,11 +66,7 @@ function App({ initial }: { initial: ViewState }) {
         <SplitIcon className="guide-icon" />
         <h1>{t('AccessibilityGuide.Title')}</h1>
       </div>
-      <p className="guide-description">
-        {t('AccessibilityGuide.Description')}
-        <br />
-        {t('AccessibilityGuide.DescriptionAfter')}
-      </p>
+      <p className="guide-description">{t('AccessibilityGuide.Description')}</p>
       {/* Why: drawn instead of a picture of System Settings, so it reads in every language and
           the switch sits exactly in the middle of its highlight. */}
       <div className="guide-list">

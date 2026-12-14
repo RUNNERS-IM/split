@@ -336,12 +336,6 @@ p {
   border-top: var(--rw-border) solid var(--separator);
 }
 
-.shortcuts-hints {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .shortcut-name {
   display: flex;
   align-items: center;

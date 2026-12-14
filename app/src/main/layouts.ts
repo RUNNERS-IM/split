@@ -1052,7 +1052,6 @@ export function askToSaveLayout(): Promise<SavedLayout | null> {
   const payload: LayoutSavePayload = {
     kind: 'save',
     title: t('LayoutSaveTitle'),
-    message: t('LayoutSaveMessage'),
     defaultName,
     placeholder: t('LayoutSaveNamePlaceholder'),
     auto: t('LayoutSaveAuto'),
