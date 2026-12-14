@@ -1,5 +1,5 @@
 import type { ToastView } from '../main/runners/toast'
-// What the main process and the pages (settings, overlay, shortcut list, about) send each other.
+// What the main process and the pages (settings, overlay, about) send each other.
 // The preload script exposes `SplitApi` as `window.split`; every shape here crosses that bridge.
 
 export type FeedbackStyle = 'off' | 'subtle' | 'strong'
@@ -21,17 +21,12 @@ export type Settings = {
   launchAtLogin: boolean
   showTrayIcon: boolean
   autoUpdate: boolean
-  /** Holding ⌥⌘ for a second shows the shortcut list. */
-  shortcutSheet: boolean
   rearrangeOnDisplayChange: boolean
   aiAutoMode?: boolean
-  feedback: FeedbackSettings
   /** Action name → shortcut such as "alt+super+left"; a missing action uses the default, null means cleared. */
   shortcuts: Record<string, string | null>
   /** Bundle ids (macOS) or executable names where shortcuts stay off while that app is in front. */
   disabledApps: string[]
-  /** Tips already shown once under the move label. */
-  shownTips: string[]
   /** "Keep Both" was chosen when Spectacle was found running, so Split no longer offers to quit it. */
   keepSpectacle: boolean
 }
@@ -80,7 +75,7 @@ export type ViewState = {
 
 export type LinkKind = 'website' | 'help' | 'issues' | 'accessibility' | 'spaces'
 
-export type SettingsTab = 'shortcuts' | 'effects' | 'general' | 'account' | 'about'
+export type SettingsTab = 'shortcuts' | 'general' | 'account' | 'about'
 
 /** Everything one move label or highlight needs. Rects are in the overlay window's own coordinates. */
 export type HabitAnswer = 'move' | 'always' | 'never'
@@ -96,11 +91,6 @@ export type OverlayPayload = {
   feedback: FeedbackSettings
   /** Milliseconds the label stays before fading. */
   duration: number
-}
-
-export type SheetPayload = {
-  strings: Record<string, string>
-  sections: { title: string; rows: { name: string; keys: string }[] }[]
 }
 
 /** The update window's words in the chosen language (update.* keys); it arrives in the page URL's hash as JSON. */
@@ -229,7 +219,6 @@ export type SplitApi = {
   restoreDefaultShortcuts(): Promise<ViewState>
   /** While recording, Split lets go of its own shortcuts so the keys reach the page. */
   setRecording(recording: boolean): Promise<void>
-  previewFeedback(): Promise<void>
   openLink(kind: LinkKind): Promise<void>
   /** Asks macOS for Accessibility access (shows the system prompt the first time). */
   requestTrust(): Promise<boolean>
@@ -248,7 +237,6 @@ export type SplitApi = {
   /** Called whenever the main process has newer state (permission granted, shortcut failed…). */
   onState(listener: (state: ViewState) => void): () => void
   onOverlay(listener: (payload: OverlayPayload | null) => void): () => void
-  onSheet(listener: (payload: SheetPayload) => void): () => void
   /** Looks for a new version now and tells the result, like the update window does. */
   countWindowHabits(): Promise<number>
   clearWindowHabits(): Promise<boolean>

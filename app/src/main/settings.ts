@@ -2,7 +2,9 @@
 // (~/Library/Application Support/Split, %APPDATA%\Split, ~/.config/Split).
 //
 // On the first launch after the macOS app (2.6.1030 and earlier) Split reads that app's
-// UserDefaults and Shortcuts.json once, so nobody loses their shortcuts or effects.
+// UserDefaults and Shortcuts.json once, so nobody loses their shortcuts.
+// Values from older versions that Split no longer has (move effects, the held-⌥⌘ shortcut list, shown tips)
+// are dropped when read, and the next save leaves them out.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { app, systemPreferences } from 'electron'
@@ -12,6 +14,7 @@ import { defaultShortcut, KeyCombo } from '../core/shortcuts.ts'
 import type { FeedbackSettings, Settings } from '../shared/types'
 import { textPlatform } from './i18n.ts'
 
+/** How the overlay draws the menu preview and the notices that stay (refused app, monitors changed, habits); no longer a setting. */
 export const DEFAULT_FEEDBACK: FeedbackSettings = {
   style: 'subtle',
   color: 'accent',
@@ -26,13 +29,10 @@ export function defaultSettings(): Settings {
     launchAtLogin: true,
     showTrayIcon: true,
     autoUpdate: true,
-    shortcutSheet: true,
     rearrangeOnDisplayChange: true,
     aiAutoMode: false,
-    feedback: { ...DEFAULT_FEEDBACK },
     shortcuts: {},
     disabledApps: [],
-    shownTips: [],
     keepSpectacle: false
   }
 }
@@ -67,7 +67,6 @@ function pick<T>(value: unknown, choices: readonly T[], fallback: T): T {
 export function sanitize(input: Partial<Settings> | null | undefined): Settings {
   const defaults = defaultSettings()
   const raw = input ?? {}
-  const feedback = (raw.feedback ?? {}) as Partial<FeedbackSettings>
   const shortcuts: Record<string, string | null> = {}
   for (const [name, value] of Object.entries(raw.shortcuts ?? {})) {
     if (!(ALL as readonly string[]).includes(name)) {
@@ -100,31 +99,10 @@ export function sanitize(input: Partial<Settings> | null | undefined): Settings 
     launchAtLogin: bool(raw.launchAtLogin, defaults.launchAtLogin),
     showTrayIcon: bool(raw.showTrayIcon, defaults.showTrayIcon),
     autoUpdate: bool(raw.autoUpdate, defaults.autoUpdate),
-    shortcutSheet: bool(raw.shortcutSheet, defaults.shortcutSheet),
     aiAutoMode: bool(raw.aiAutoMode, false),
     rearrangeOnDisplayChange: bool(raw.rearrangeOnDisplayChange, defaults.rearrangeOnDisplayChange),
-    feedback: {
-      style: pick(feedback.style, ['off', 'subtle', 'strong'] as const, DEFAULT_FEEDBACK.style),
-      color: pick(
-        feedback.color,
-        ['accent', 'blue', 'purple', 'pink', 'orange', 'green', 'gray'] as const,
-        DEFAULT_FEEDBACK.color
-      ),
-      showShortcut: bool(feedback.showShortcut, DEFAULT_FEEDBACK.showShortcut),
-      duration: pick(
-        feedback.duration,
-        ['short', 'normal', 'long'] as const,
-        DEFAULT_FEEDBACK.duration
-      ),
-      position: pick(
-        feedback.position,
-        ['bottom', 'top', 'center'] as const,
-        DEFAULT_FEEDBACK.position
-      )
-    },
     shortcuts,
     disabledApps: strings(raw.disabledApps),
-    shownTips: strings(raw.shownTips),
     keepSpectacle: bool(raw.keepSpectacle, defaults.keepSpectacle)
   }
 }
@@ -153,10 +131,6 @@ export function saveSettings(settings: Settings): void {
   writeFileSync(temp, `${JSON.stringify(settings, null, 2)}\n`)
   renameSync(temp, file)
 }
-
-const STYLES = ['off', 'subtle', 'strong'] as const
-const DURATIONS = ['short', 'normal', 'long'] as const
-const POSITIONS = ['bottom', 'top', 'center'] as const
 
 /** What the macOS app (same bundle id, so the same UserDefaults) had, or null if it never ran here. */
 function fromMacApp(): Settings | null {
@@ -189,30 +163,9 @@ function fromMacApp(): Settings | null {
   if (has('WindowGap')) {
     settings.gap = get('WindowGap', 'double') as number
   }
-  if (has('MoveFeedbackStyle')) {
-    settings.feedback.style = STYLES[get('MoveFeedbackStyle', 'integer') as number] ?? 'subtle'
-  } else if (get('MoveFeedbackEnabled', 'string') === '0') {
-    settings.feedback.style = 'off'
-  }
-  const color = get('MoveFeedbackColor', 'string')
-  if (typeof color === 'string' && color) {
-    settings.feedback.color = color as FeedbackSettings['color']
-  }
-  if (has('MoveFeedbackShowsShortcut')) {
-    settings.feedback.showShortcut = get('MoveFeedbackShowsShortcut', 'boolean') as boolean
-  }
-  if (has('MoveFeedbackDuration')) {
-    settings.feedback.duration =
-      DURATIONS[get('MoveFeedbackDuration', 'integer') as number] ?? 'normal'
-  }
-  if (has('MoveFeedbackLabelPosition')) {
-    settings.feedback.position =
-      POSITIONS[get('MoveFeedbackLabelPosition', 'integer') as number] ?? 'bottom'
-  }
   for (const [key, field] of [
     ['StatusItemEnabled', 'showTrayIcon'],
     ['AutomaticUpdateCheckEnabled', 'autoUpdate'],
-    ['ShortcutSheetEnabled', 'shortcutSheet'],
     ['RearrangeOnDisplayChange', 'rearrangeOnDisplayChange']
   ] as const) {
     if (has(key)) {
@@ -222,10 +175,6 @@ function fromMacApp(): Settings | null {
   const disabled = get('DisabledApplications', 'array')
   if (Array.isArray(disabled)) {
     settings.disabledApps = disabled.filter((v) => typeof v === 'string')
-  }
-  const tips = get('ShownTips', 'array')
-  if (Array.isArray(tips)) {
-    settings.shownTips = tips.filter((v) => typeof v === 'string')
   }
   return sanitize(settings)
 }

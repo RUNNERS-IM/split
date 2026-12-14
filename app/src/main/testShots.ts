@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, nativeTheme } from 'electron'
 import type { SettingsTab, UpdateOffer } from '../shared/types'
 import { currentLanguage, loadLanguage } from './i18n.ts'
-import { askUpdate, hideFeedback, hideSheet } from './overlay.ts'
+import { askUpdate, hideFeedback } from './overlay.ts'
 import { askToSaveLayout } from './layouts.ts'
 import { hidePanel, showPanelAtPointer } from './trayPanel.ts'
 import { releaseNoteLines } from './runners/release-notes.ts'
@@ -20,7 +20,6 @@ export type SplitScreens = {
   showDisplayNotice(): void
   showRunningNotice(): void
   showRefusedNotice(): void
-  openSheet(): void
   /** Signs in to the test server (SPLIT_API_URL) as kim@example.com; returns the sign-in problem, or null. */
   signInForTest(password: string): Promise<string | null>
   signOutForTest(): void
@@ -30,13 +29,12 @@ export type SplitScreens = {
 
 const SETTINGS_TABS: [tab: SettingsTab, screen: string][] = [
   ['shortcuts', '단축키'],
-  ['effects', '효과'],
   ['general', '일반'],
   ['account', '계정'],
   ['about', '정보']
 ]
 
-/** The open window showing `page` (settings, panel, guide, update, overlay, sheet). */
+/** The open window showing `page` (settings, panel, guide, update, overlay). */
 function windowOf(page: string): BrowserWindow | undefined {
   return BrowserWindow.getAllWindows().find(
     (window) => !window.isDestroyed() && window.webContents.getURL().includes(`/${page}.html`)
@@ -347,18 +345,6 @@ async function accountScenes(pass: TestShotPass, screens: SplitScreens) {
   await closeWindowOf('settings')
 }
 
-async function mainScenes(pass: TestShotPass, screens: SplitScreens) {
-  screens.openSheet()
-  await pass.wait(900)
-  const sheet = windowOf('sheet')
-  if (sheet) {
-    await pass.shot(sheet, 'main', '단축키-목록')
-  } else {
-    pass.note('단축키 목록 창 없음')
-  }
-  hideSheet()
-}
-
 export async function runSplitTestShots(config: TestShotsConfig, screens: SplitScreens) {
   await runTestShots({
     config,
@@ -379,7 +365,6 @@ export async function runSplitTestShots(config: TestShotsConfig, screens: SplitS
       await menuScenes(pass)
       await popupScenes(pass, screens)
       await accountScenes(pass, screens)
-      await mainScenes(pass, screens)
       await closeWindowOf('settings')
     }
   })

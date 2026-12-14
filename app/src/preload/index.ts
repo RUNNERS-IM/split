@@ -4,7 +4,6 @@ import type {
   OverlayPayload,
   PanelView,
   SettingsTab,
-  SheetPayload,
   SplitApi,
   UpdateOffer,
   ViewState
@@ -28,7 +27,6 @@ const api: SplitApi = {
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
   restoreDefaultShortcuts: () => ipcRenderer.invoke('shortcuts:restore'),
   setRecording: (recording) => ipcRenderer.invoke('shortcuts:recording', recording),
-  previewFeedback: () => ipcRenderer.invoke('feedback:preview'),
   openLink: (kind) => ipcRenderer.invoke('link:open', kind),
   requestTrust: () => ipcRenderer.invoke('trust:request'),
   countWindowHabits: () => ipcRenderer.invoke('habit:count'),
@@ -50,7 +48,6 @@ const api: SplitApi = {
   guideReset: () => ipcRenderer.invoke('guide:reset'),
   onState: (listener) => listen<ViewState>('state:changed', listener),
   onOverlay: (listener) => listen<OverlayPayload | null>('overlay:show', listener),
-  onSheet: (listener) => listen<SheetPayload>('sheet:show', listener),
   onUpdateOffer: (listener) => listen<UpdateOffer>('update:offerChanged', listener),
   panelView: () => ipcRenderer.invoke('panel:view'),
   panelRun: (id) => ipcRenderer.invoke('panel:run', id),

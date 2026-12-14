@@ -26,7 +26,6 @@ export default defineConfig({
         input: {
           settings: resolve('src/renderer/settings.html'),
           overlay: resolve('src/renderer/overlay.html'),
-          sheet: resolve('src/renderer/sheet.html'),
           update: resolve('src/renderer/update.html'),
           layout: resolve('src/renderer/layout.html'),
           guide: resolve('src/renderer/guide.html'),
