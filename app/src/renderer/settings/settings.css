@@ -336,12 +336,6 @@ p {
   border-top: var(--rw-border) solid var(--separator);
 }
 
-.shortcuts-hints {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .shortcut-name {
   display: flex;
   align-items: center;
@@ -791,12 +785,6 @@ p {
 .account-empty-panda {
   width: 128px;
   height: 128px;
-}
-
-.account-empty-line {
-  max-width: 360px;
-  margin: 0;
-  color: var(--secondary);
 }
 
 /* About tab: the shared part scrolls inside the window */
