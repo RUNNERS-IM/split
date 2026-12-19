@@ -199,6 +199,13 @@ button.rm-item:disabled:hover {
   opacity: 0.4;
 }
 
+/* Why: "Shortcuts off · while using <app>" is long in German, Finnish, Russian and Arabic; it wraps instead of ending in "…". */
+.rm-switch .rm-label {
+  padding: 4px 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* The account line on top: the badge and the R mark take the icon's place, the badge a little larger so its letter stays legible. */
 .account-line .rm-label {
   overflow: hidden;
