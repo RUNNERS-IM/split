@@ -19,9 +19,6 @@
 
 <table>
 <tr>
-<td colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/shortcuts-ko-dark.webp"><img src="https://runners.im/images/apps/split/shortcuts-ko-light.webp" alt="Split 단축키"></picture><br><b>손을 키보드에서 떼지 않고</b><br>반 · 모서리 · 1/3 · 다음 모니터를 단축키 하나로 옮깁니다. 반 · 모서리 키를 다시 누르면 1/2 → 5/8 → 3/4 → 1/4 → 3/8 크기로 바뀝니다. 단축키는 설정 → 단축키에서 보고 바꿉니다.</td>
-</tr>
-<tr>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/layouts-ko-dark.webp"><img src="https://runners.im/images/apps/split/layouts-ko-light.webp" alt="모니터와 배치 모양을 고르는 Split 메뉴"></picture><br><b>⌥⌘A 한 번에 창 9개까지</b><br>모니터의 창을 개수에 맞춰 나눠 놓습니다. ⌥⌘Z 한 번이면 모두 원래 자리로 돌아갑니다.</td>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="https://runners.im/images/apps/split/save-ko-dark.webp"><img src="https://runners.im/images/apps/split/save-ko-light.webp" alt="지금 창 배치를 이름을 붙여 저장하는 Split 창"></picture><br><b>배치를 저장하고 되살리기</b><br>모든 모니터의 창 자리를 이름 붙여 저장하고, 같은 모니터 조합이 되면 불러옵니다.</td>
 </tr>
