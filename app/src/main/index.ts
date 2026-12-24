@@ -39,6 +39,7 @@ import { shouldTurnOnAtLogin } from '../core/loginDefault.ts'
 import { defaultShortcut, KeyCombo } from '../core/shortcuts.ts'
 import type { LinkKind, OverlayPayload, Settings, SettingsTab, ViewState } from '../shared/types'
 import { appPath, frontPid, removeLoginItem, reopenApp, runningPids } from './apps.ts'
+import { isOutdatedChrome, startChromeSweep } from './chromeSweep.ts'
 import { displayChangeLabel, recordSoon, startDisplayWatcher } from './displays.ts'
 import {
   applyShape,
@@ -273,6 +274,8 @@ let failures: Action[] = []
 let refusingApp: string | null = null
 /** The process id of the copy of `refusingApp` that refused, so reopening leaves its other copies alone. */
 let refusingPid: number | null = null
+/** The refusing Chrome runs the version from before Chrome updated itself; the notice then says so. */
+let refusingOutdated = false
 let pausedUntil: Date | null = null
 /** The shortcuts switch at the top of the tray panel was turned off; they stay off until it is turned on (not kept over a restart). */
 let switchedOff = false
@@ -457,12 +460,19 @@ function showRefusedNotice(name: string): void {
 const toast = createSplitToast(preloadPath, () => rendererUrl('toast'), currentLanguage)
 
 function showChromeRefusedNotice(name: string, bundle: string): void {
+  const outdated = refusingOutdated
   toast.show({
     key: bundle,
     kind: 'error',
-    title: t('ApplicationRefused.Title', name),
-    body: t('ApplicationRefused.Body', name).split('\n\n').at(-1) ?? '',
-    actionLabel: t('ApplicationRefused.Reopen', name),
+    title: outdated
+      ? t('ApplicationRefused.Outdated.Title', name)
+      : t('ApplicationRefused.Title', name),
+    body: outdated
+      ? t('ApplicationRefused.Outdated.Body', name)
+      : (t('ApplicationRefused.Body', name).split('\n\n').at(-1) ?? ''),
+    actionLabel: outdated
+      ? t('ApplicationRefused.Outdated.Reopen', name)
+      : t('ApplicationRefused.Reopen', name),
     onAction: () => {
       void reopenRefusingApp(name, bundle)
     }
@@ -513,6 +523,7 @@ function setRefusingApp(name: string | null, bundle?: string): void {
   }
   refusingApp = name
   refusingPid = null
+  refusingOutdated = false
   pushState()
   if (MAC && name && bundle) {
     // Why: read before the alert takes the front, so the copy in front is still the one that refused.
@@ -522,7 +533,12 @@ function setRefusingApp(name: string | null, bundle?: string): void {
       }
       refusingPid = pid
       if (isChrome(bundle)) {
-        showChromeRefusedNotice(name, bundle)
+        void isOutdatedChrome(bundle, pid).then((outdated) => {
+          refusingOutdated = outdated
+          if (refusingApp === name) {
+            showChromeRefusedNotice(name, bundle)
+          }
+        })
       } else {
         void offerToReopen(name, bundle)
       }
@@ -1403,6 +1419,7 @@ function start(): void {
   }
   if (MAC && app.isPackaged && !testShots) {
     watchBundle()
+    startChromeSweep(native.requestAppQuit)
   }
   // Why: a test run opens its own screens; the guide, updates, login item and questions would change this Mac or cover them.
   if (!testShots) {
