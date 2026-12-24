@@ -2,6 +2,7 @@
 // Spectacle (the app Split replaced), other window apps with the same shortcuts, and System Settings.
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import { readCopy, reopenArgs } from './chromeOutdated.ts'
 
 const run = promisify(execFile)
 
@@ -129,6 +130,10 @@ export async function reopenApp(
   const restoreSession = RESTORABLE_CHROMIUM_BUNDLES.has(bundleId)
   const running = await runningPids(bundleId)
   const targets = pid && running.includes(pid) ? [pid] : running
+  // Why: a tool's own copy (its own --user-data-dir and debugging port) must come back as itself,
+  // not as the user's default Chrome; read its options before it quits.
+  const bundlePath = restoreSession && targets.length === 1 ? await appPath(bundleId) : null
+  const copy = bundlePath && targets[0] ? await readCopy(targets[0], bundlePath) : null
   for (const target of targets) {
     if (restoreSession) {
       if (!requestQuit?.(target, bundleId)) {
@@ -157,8 +162,12 @@ export async function reopenApp(
   }
   try {
     // Why: with another copy still running, `open -b` only brings that copy to the front.
-    const args = others.length > 0 ? ['-n', '-b', bundleId] : ['-b', bundleId]
-    if (restoreSession) {
+    const args = copy?.args.length
+      ? reopenArgs(bundleId, copy.args)
+      : others.length > 0
+        ? ['-n', '-b', bundleId]
+        : ['-b', bundleId]
+    if (restoreSession && !copy?.args.length) {
       args.push('--args', '--restore-last-session')
     }
     await run('/usr/bin/open', args)
