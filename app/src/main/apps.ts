@@ -6,6 +6,25 @@ import { readCopy, reopenArgs } from './chromeOutdated.ts'
 
 const run = promisify(execFile)
 
+// Why: macOS 27.2 prints `lsappinfo info` as `pid = 61224 …`, `bundleID="…"`, `bundle path="…"` instead of
+// the `"pid"=` · `"CFBundleIdentifier"=` · `"LSBundlePath"=` lines of earlier versions; reading only the
+// old shape found no Chrome in front on m1-max-1, so every refusal got the general notice (2026-12-25).
+/** The process id in `lsappinfo info` output, in either shape. */
+export function infoPid(text: string): number | null {
+  const pid = Number((/"pid"=(\d+)/.exec(text) ?? /^\s*pid = (\d+)/m.exec(text))?.[1])
+  return pid > 0 ? pid : null
+}
+
+/** The bundle id in `lsappinfo info` output, in either shape. */
+export function infoBundleId(text: string): string | null {
+  return (/"CFBundleIdentifier"="([^"]+)"/.exec(text) ?? /\bbundleID="([^"]+)"/.exec(text))?.[1] ?? null
+}
+
+/** The bundle path in `lsappinfo info` output, in either shape. */
+export function infoBundlePath(text: string): string | null {
+  return (/"LSBundlePath"="([^"]+)"/.exec(text) ?? /\bbundle path="([^"]+)"/.exec(text))?.[1] ?? null
+}
+
 /** Process ids of the running apps with this bundle id; empty when none or outside macOS. */
 export async function runningPids(bundleId: string): Promise<number[]> {
   if (process.platform !== 'darwin') {
@@ -17,8 +36,8 @@ export async function runningPids(bundleId: string): Promise<number[]> {
     // Why: each line is `ASN:0x0-0x1a01a-"System Settings":`; the name may hold spaces, so only the number part is kept.
     for (const asn of stdout.match(/ASN:0x[0-9a-f]+-0x[0-9a-f]+/gi) ?? []) {
       const info = await run('/usr/bin/lsappinfo', ['info', '-only', 'pid', asn])
-      const pid = Number(/"pid"=(\d+)/.exec(info.stdout)?.[1])
-      if (pid > 0) {
+      const pid = infoPid(info.stdout)
+      if (pid !== null) {
         pids.push(pid)
       }
     }
@@ -52,9 +71,8 @@ export async function frontPid(bundleId: string): Promise<number | null> {
       'bundleid',
       asn
     ])
-    const pid = Number(/"pid"=(\d+)/.exec(stdout)?.[1])
-    const bundle = /"CFBundleIdentifier"="([^"]+)"/.exec(stdout)?.[1]
-    return pid > 0 && bundle === bundleId ? pid : null
+    const pid = infoPid(stdout)
+    return pid !== null && infoBundleId(stdout) === bundleId ? pid : null
   } catch {
     return null
   }
@@ -72,7 +90,7 @@ export async function appPath(bundleId: string): Promise<string | null> {
       return null
     }
     const info = await run('/usr/bin/lsappinfo', ['info', '-only', 'bundlepath', asn])
-    return /"LSBundlePath"="([^"]+)"/.exec(info.stdout)?.[1] ?? null
+    return infoBundlePath(info.stdout)
   } catch {
     return null
   }
