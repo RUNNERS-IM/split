@@ -1,11 +1,7 @@
 ## 한국어
 
-- 켜 둔 채 Chrome 이 새 판으로 바뀌어 창 이동이 막히면, 그 까닭을 알리고 그 Chrome 하나만 창과 탭을 살려 다시 켭니다.
-- 도구가 따로 띄운 Chrome 이 옛 판으로 돌고 아무도 쓰지 않으면 Split 이 저절로 다시 켜 둡니다.
-- Chrome 을 다시 켤 때 따로 띄운 Chrome 이 원래 설정 그대로 돌아옵니다.
+- 켜 둔 채 새 판으로 바뀐 Chrome 이 창 이동을 막으면, 막을 때마다 그 Chrome 을 다시 살펴 「새 판으로 바뀌어 옮길 수 없다」는 까닭과 그 Chrome 만 다시 켜는 단추를 보여 줍니다. 전에는 Chrome 창이 여럿일 때 이 알림 대신 뜻을 알기 어려운 알림이 되풀이해 떴습니다.
 
 ## English
 
-- When Chrome updated itself while open and now blocks window moves, Split says why and reopens just that Chrome with its windows and tabs.
-- A Chrome a tool started on its own that still runs the old version is reopened by Split when nothing is using it.
-- Reopening a Chrome a tool started now brings it back with its own settings.
+- When a Chrome that updated itself while open blocks window moves, Split now checks that Chrome on every block and says it changed to a new version, with a button to reopen just that Chrome. Before, with several Chrome windows open, a vaguer notice kept coming back instead.
