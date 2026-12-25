@@ -429,7 +429,7 @@ function perform(action: Action): void {
   setRefusingApp(refusing, bundle)
   if (chromeRefused && outcome.feedback.kind === 'Failed') {
     if (alreadyRefusing) {
-      showChromeRefusedNotice(refusing, bundle)
+      noticeChromeRefusal(refusing, bundle)
     }
   } else {
     showOutcome(outcome)
@@ -469,7 +469,7 @@ function showChromeRefusedNotice(name: string, bundle: string): void {
       : t('ApplicationRefused.Title', name),
     body: outdated
       ? t('ApplicationRefused.Outdated.Body', name)
-      : (t('ApplicationRefused.Body', name).split('\n\n').at(-1) ?? ''),
+      : (t('ApplicationRefused.Body', name).split('\n\n')[0] ?? ''),
     actionLabel: outdated
       ? t('ApplicationRefused.Outdated.Reopen', name)
       : t('ApplicationRefused.Reopen', name),
@@ -526,24 +526,40 @@ function setRefusingApp(name: string | null, bundle?: string): void {
   refusingOutdated = false
   pushState()
   if (MAC && name && bundle) {
+    if (isChrome(bundle)) {
+      noticeChromeRefusal(name, bundle)
+      return
+    }
     // Why: read before the alert takes the front, so the copy in front is still the one that refused.
     void frontPid(bundle).then((pid) => {
-      if (refusingApp !== name) {
-        return
-      }
-      refusingPid = pid
-      if (isChrome(bundle)) {
-        void isOutdatedChrome(bundle, pid).then((outdated) => {
-          refusingOutdated = outdated
-          if (refusingApp === name) {
-            showChromeRefusedNotice(name, bundle)
-          }
-        })
-      } else {
+      if (refusingApp === name) {
+        refusingPid = pid
         void offerToReopen(name, bundle)
       }
     })
   }
+}
+
+/**
+ * Finds the Chrome copy in front and whether it still runs the version from before Chrome updated
+ * itself, then shows the notice. Why on every refusal: all copies are called "Google Chrome", so the
+ * copy that refuses can change while the name stays; checked only on a name change, one miss (no
+ * bundle yet, or another copy in front) kept the general notice up for good (m1-max-1, 2026-12-25).
+ */
+function noticeChromeRefusal(name: string, bundle: string): void {
+  void frontPid(bundle).then(async (pid) => {
+    if (refusingApp !== name) {
+      return
+    }
+    if (pid !== null) {
+      refusingPid = pid
+    }
+    const outdated = await isOutdatedChrome(bundle, refusingPid)
+    if (refusingApp === name) {
+      refusingOutdated = outdated
+      showChromeRefusedNotice(name, bundle)
+    }
+  })
 }
 
 let askingToReopen = false
