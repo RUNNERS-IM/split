@@ -469,7 +469,7 @@ function showChromeRefusedNotice(name: string, bundle: string): void {
       : t('ApplicationRefused.Title', name),
     body: outdated
       ? t('ApplicationRefused.Outdated.Body', name)
-      : (t('ApplicationRefused.Body', name).split('\n\n')[0] ?? ''),
+      : (t('ApplicationRefused.Body', name).split('\n\n').at(-1) ?? ''),
     actionLabel: outdated
       ? t('ApplicationRefused.Outdated.Reopen', name)
       : t('ApplicationRefused.Reopen', name),
