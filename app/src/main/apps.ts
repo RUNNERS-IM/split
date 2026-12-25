@@ -17,12 +17,16 @@ export function infoPid(text: string): number | null {
 
 /** The bundle id in `lsappinfo info` output, in either shape. */
 export function infoBundleId(text: string): string | null {
-  return (/"CFBundleIdentifier"="([^"]+)"/.exec(text) ?? /\bbundleID="([^"]+)"/.exec(text))?.[1] ?? null
+  return (
+    (/"CFBundleIdentifier"="([^"]+)"/.exec(text) ?? /\bbundleID="([^"]+)"/.exec(text))?.[1] ?? null
+  )
 }
 
 /** The bundle path in `lsappinfo info` output, in either shape. */
 export function infoBundlePath(text: string): string | null {
-  return (/"LSBundlePath"="([^"]+)"/.exec(text) ?? /\bbundle path="([^"]+)"/.exec(text))?.[1] ?? null
+  return (
+    (/"LSBundlePath"="([^"]+)"/.exec(text) ?? /\bbundle path="([^"]+)"/.exec(text))?.[1] ?? null
+  )
 }
 
 /** Process ids of the running apps with this bundle id; empty when none or outside macOS. */
