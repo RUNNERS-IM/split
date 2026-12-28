@@ -34,11 +34,11 @@ export type Action = (typeof Action)[keyof typeof Action]
 
 /** Settings and menu sections, in the order the macOS settings window shows them. */
 export const SECTIONS: readonly (readonly [string, readonly Action[]])[] = [
-  ['SectionBasic', [Action.MoveToCenter, Action.MoveToFullscreen]],
   [
     'SectionHalves',
     [Action.MoveToLeftHalf, Action.MoveToRightHalf, Action.MoveToTopHalf, Action.MoveToBottomHalf]
   ],
+  ['SectionBasic', [Action.MoveToCenter, Action.MoveToFullscreen]],
   [
     'SectionCorners',
     [
