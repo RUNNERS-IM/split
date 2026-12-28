@@ -1,7 +1,7 @@
 ## 한국어
 
-- 메뉴 막대 창에서 창 묶음 사이의 가로줄을 빼고 여백으로 나눴습니다.
+- 단축키 설정과 메뉴에서 왼쪽 · 오른쪽 · 위 · 아래 반쪽 배치를 먼저 보여 줍니다.
 
 ## English
 
-- The menu bar window now separates window groups with space instead of lines.
+- Shortcut settings and the menu now list the left, right, top and bottom halves first.
