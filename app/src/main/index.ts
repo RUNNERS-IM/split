@@ -123,9 +123,9 @@ const BLOCKED_APPS = new Set([
 
 /** Settings sections in the order the macOS settings window and the shortcut list show them. */
 const SECTIONS: [string, Action[]][] = [
+  ['SectionHalves', ['MoveToLeftHalf', 'MoveToRightHalf', 'MoveToTopHalf', 'MoveToBottomHalf']],
   ['SectionBasic', ['MoveToCenter', 'MoveToFullscreen', 'MaximizeHeight']],
   ['SectionArrange', ['ArrangeWindows']],
-  ['SectionHalves', ['MoveToLeftHalf', 'MoveToRightHalf', 'MoveToTopHalf', 'MoveToBottomHalf']],
   [
     'SectionCorners',
     ['MoveToUpperLeft', 'MoveToUpperRight', 'MoveToLowerLeft', 'MoveToLowerRight']
@@ -139,8 +139,8 @@ const SECTIONS: [string, Action[]][] = [
 
 /** Tray menu groups, in the same order as the shortcut settings. */
 const MENU_GROUPS: Action[][] = [
-  ['MoveToCenter', 'MoveToFullscreen', 'MaximizeHeight', 'ArrangeWindows'],
   ['MoveToLeftHalf', 'MoveToRightHalf', 'MoveToTopHalf', 'MoveToBottomHalf'],
+  ['MoveToCenter', 'MoveToFullscreen', 'MaximizeHeight', 'ArrangeWindows'],
   ['MoveToUpperLeft', 'MoveToUpperRight', 'MoveToLowerLeft', 'MoveToLowerRight'],
   ['MoveToPreviousThird', 'MoveToNextThird', 'FirstTwoThirds', 'LastTwoThirds'],
   ['MoveLeft', 'MoveRight', 'MoveUp', 'MoveDown'],
