@@ -32,13 +32,12 @@ With the Split phone app and the same RUNNERS account, you can also arrange this
 ## Install
 
 ```sh
-brew tap runners-im/tap && brew trust runners-im/tap
-brew install --cask split
+brew install runners-im/tap/split
 ```
 
 Or download `Split-<version>.dmg` from [Releases](https://github.com/RUNNERS-IM/split/releases/latest), open it and drag Split to Applications. It is signed and notarized, so it opens without a warning. Windows (`-windows-x64-setup.exe`) and Linux (`.AppImage`, `.deb`) builds are on the same page.
 
-On first launch Split opens **System Settings → Privacy & Security → Accessibility**. Turn on the switch next to Split; it cannot move other apps' windows without this. Windows and Linux skip this step. Split checks GitHub for a new version once a day and asks before installing it.
+On first launch Split opens **System Settings → Privacy & Security → Accessibility**. Turn on the switch next to Split; it cannot move other apps' windows without this. Windows and Linux skip this step. Split checks GitHub for a new version once a day and downloads it. It installs it on its own after the Mac has been idle for 10 minutes or when you quit Split. If you turn off **Install updates automatically** in Settings, it asks first.
 
 ## Default shortcuts
 
