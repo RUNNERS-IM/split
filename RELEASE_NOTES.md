@@ -1,7 +1,7 @@
 ## 한국어
 
-- 단축키 설정과 메뉴에서 왼쪽 · 오른쪽 · 위 · 아래 반쪽 배치를 먼저 보여 줍니다.
+- 설정의 계정 탭에 나오는 판다 그림을 RUNNERS 앱 모두 같은 새 그림으로 바꿨습니다.
 
 ## English
 
-- Shortcut settings and the menu now list the left, right, top and bottom halves first.
+- The panda pictures in the Account tab of Settings now use the same new artwork across RUNNERS apps.
