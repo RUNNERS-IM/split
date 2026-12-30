@@ -32,13 +32,12 @@ Split 휴대폰 앱에 같은 RUNNERS 계정으로 로그인하면 휴대폰에�
 ## 설치
 
 ```sh
-brew tap runners-im/tap && brew trust runners-im/tap
-brew install --cask split
+brew install runners-im/tap/split
 ```
 
 또는 [Releases](https://github.com/RUNNERS-IM/split/releases/latest) 에서 `Split-<버전>.dmg` 를 받아 열고 Split 을 응용 프로그램 폴더로 끌어 놓습니다. 서명 · 공증된 앱이라 경고 없이 열립니다. Windows(`-windows-x64-setup.exe`) · Linux(`.AppImage` · `.deb`) 판도 같은 곳에 있습니다.
 
-처음 켜면 **시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용** 이 열립니다. Split 옆 스위치를 켜면 됩니다. 이 권한이 없으면 다른 앱의 창을 움직일 수 없습니다. Windows · Linux 는 이 단계가 없습니다. Split 은 하루 한 번 GitHub 에서 새 버전을 확인하고, 설치하기 전에 물어봅니다.
+처음 켜면 **시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용** 이 열립니다. Split 옆 스위치를 켜면 됩니다. 이 권한이 없으면 다른 앱의 창을 움직일 수 없습니다. Windows · Linux 는 이 단계가 없습니다. Split 은 하루 한 번 GitHub 에서 새 버전을 확인해 받아 둡니다. 맥을 10분 동안 쓰지 않을 때나 Split 을 끌 때 저절로 설치하고, 설정에서 **업데이트 자동 설치** 를 끄면 설치하기 전에 묻습니다.
 
 ## 기본 단축키
 
