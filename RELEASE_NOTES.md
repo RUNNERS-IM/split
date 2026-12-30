@@ -1,7 +1,7 @@
 ## 한국어
 
-- 메뉴 막대 창에서 창 묶음 사이의 가로줄을 빼고 여백으로 나눴습니다.
+- 로그인 창 · 계정 메뉴 · 빈 목록에 나오는 판다 그림을 RUNNERS 앱 모두 같은 새 그림으로 바꿨습니다.
 
 ## English
 
-- The menu bar window now separates window groups with space instead of lines.
+- The panda pictures in the sign-in window, account menu and empty lists now use the same new artwork across RUNNERS apps.
