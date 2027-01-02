@@ -121,6 +121,17 @@ const BLOCKED_APPS = new Set([
   'com.valvesoftware.steam'
 ])
 
+/**
+ * System helpers that take the front for a moment (a notification's buttons, the notification centre) without
+ * being the app in use; the app before them stays the one the menu and "off for this app" talk about.
+ */
+const PASSING_SYSTEM_APPS = new Set(['com.apple.UserNotificationCenter', 'com.apple.notificationcenterui'])
+
+/** The app in use: the one macOS reports in front, unless that is a passing system helper. */
+function appInUse(reported: { id: string; name: string } | null): { id: string; name: string } | null {
+  return reported && PASSING_SYSTEM_APPS.has(reported.id) ? frontApp : reported
+}
+
 /** Settings sections in the order the macOS settings window and the shortcut list show them. */
 const SECTIONS: [string, Action[]][] = [
   ['SectionHalves', ['MoveToLeftHalf', 'MoveToRightHalf', 'MoveToTopHalf', 'MoveToBottomHalf']],
@@ -650,7 +661,7 @@ function statusLine(): { label: string; on: boolean } {
 function menuTemplate(panel: boolean): MenuItemConstructorOptions[] {
   trusted = native.isTrusted(false)
   const status = statusLine()
-  const front = MAC ? native.frontmostApp() : frontApp
+  const front = MAC ? appInUse(native.frontmostApp()) : frontApp
   const actionItem = (action: Action): MenuItemConstructorOptions => {
     const text = shortcutText(settings, action)
     const combo = text ? KeyCombo.parse(text) : null
@@ -1303,7 +1314,7 @@ function start(): void {
       return
     }
     const wasBlocked = shortcutsBlockedByFrontApp()
-    frontApp = event.app
+    frontApp = appInUse(event.app)
     if (wasBlocked !== shortcutsBlockedByFrontApp()) {
       syncShortcuts()
     }
