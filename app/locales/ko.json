@@ -173,7 +173,7 @@
   "WindowGap": "창 사이 간격",
   "update.notes": "바뀐 점",
   "update.downloading": "받는 중… {{percent}}%",
-  "update.done": "{{version}} 로 업데이트했습니다",
+  "update.done": "{{version}}로 업데이트했습니다",
   "update.ok": "확인",
   "update.showNotes": "바뀐 점 보기",
   "update.installing": "설치 중…",
